@@ -17,35 +17,36 @@ from src.constants import *
 
 np.random.seed()
 
+"""
+Qualifying Monte Carlo program for neutron transport calculations.
+
+Parameters
+----------
+Neutrons_Number : int
+    Number of neutrons to simulate.
+
+Notes
+-----
+The program simulates the transport of neutrons in a 2D lattice of
+fuel rods and cladding. It uses a Monte Carlo method to track the
+interactions of the neutrons with the material and calculate the
+effective multiplication factor.
+
+Returns
+-------
+None
+"""
 
 def MC_2D_reactor(Neutrons_Number: int) -> None:
 
-    # =========================================================#
-    # Initialization #
-    # =========================================================#
-    """
-    Qualifying Monte Carlo program for neutron transport calculations.
-
-    Parameters
-    ----------
-    Neutrons_Number : int
-        Number of neutrons to simulate.
-
-    Notes
-    -----
-    The program simulates the transport of neutrons in a 2D lattice of
-    fuel rods and cladding. It uses a Monte Carlo method to track the
-    interactions of the neutrons with the material and calculate the
-    effective multiplication factor.
-
-    Returns
-    -------
-    None
-    """
 
     print(
         "Number of Neutrons.......................= ", Neutrons_Number
     )  # Number of initial neutrons
+
+    # =========================================================#
+    # Initialization #
+    # =========================================================#
     Neutrons_Produced = 0  # Number of fission neutrons
     interaction_point_x = []  # list for x coordinate of interaction point
     interaction_point_y = []  # list for y coordinate of interaction point
@@ -60,15 +61,6 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
     Leakage = 0  # Number of leaked neutrons
 
     # =========================================================#
-    # Geometry #
-    # =========================================================#
-    r_fuel = 0.53  # Fuel radius
-    r_clad_in = 0.53  # Cladding inner radius
-    r_clad_out = 0.90  # Cladding outer radius
-    pitch = 1.837  # Cell pitch
-    t_clad = r_clad_out - r_clad_in  # Cladding thickness
-
-    # =========================================================#
     # Spatial and Energy Distribution of Neutrons #
     # =========================================================#
     Neutrons_Energy = maxwell.rvs(
@@ -80,7 +72,7 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
     rnd = np.random.power(
         2, size=(Neutrons_Number)
     )  # Random number for radial locations(powerlaw distribution)
-    r = rnd * r_fuel  # Radial locations of initial neutrons over r
+    r = rnd * R_FUEL  # Radial locations of initial neutrons over r
 
     plt.figure(figsize=(10, 10))
     # =========================================================#
@@ -142,7 +134,7 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                 # ------------------------------------------
                 a = 1
                 b = 2 * (x[-1] * np.cos(theta) + y[-1] * np.sin(theta))
-                c = x[-1] ** 2 + y[-1] ** 2 - r_fuel**2
+                c = x[-1] ** 2 + y[-1] ** 2 - R_FUEL**2
                 delta = b**2 - 4 * a * c
                 df = []
                 d_pos = []
@@ -211,8 +203,8 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
 
                 a = 1
                 b = 2 * (x[-1] * np.cos(theta) + y[-1] * np.sin(theta))
-                c_in = x[-1] ** 2 + y[-1] ** 2 - r_clad_in**2
-                c_out = x[-1] ** 2 + y[-1] ** 2 - r_clad_out**2
+                c_in = x[-1] ** 2 + y[-1] ** 2 - R_CLAD_IN**2
+                c_out = x[-1] ** 2 + y[-1] ** 2 - R_CLAD_OUT**2
                 delta_in = b**2 - 4 * a * c_in
                 delta_out = b**2 - 4 * a * c_out
                 dc = []
@@ -305,7 +297,7 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                 # --
                 a = 1
                 b = 2 * (x[-1] * np.cos(theta) + y[-1] * np.sin(theta))
-                c_out = x[-1] ** 2 + y[-1] ** 2 - r_clad_out**2
+                c_out = x[-1] ** 2 + y[-1] ** 2 - R_CLAD_OUT**2
                 delta_out = b**2 - 4 * a * c_out
                 dm = []
                 d_pos = []
@@ -314,16 +306,16 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                     dm.append(dm1)
                     dm2 = (-b + delta_out**0.5) / (2 * a)
                     dm.append(dm2)
-                    dm3 = (pitch / 2 - x[-1]) / np.cos(theta)  #
+                    dm3 = (PITCH / 2 - x[-1]) / np.cos(theta)  #
                     # distance to right boundary
                     dm.append(dm3)
-                    dm4 = (pitch / 2 - y[-1]) / np.sin(theta)  #
+                    dm4 = (PITCH / 2 - y[-1]) / np.sin(theta)  #
                     # distance to top boundary
                     dm.append(dm4)
-                    dm5 = (-pitch / 2 - x[-1]) / np.cos(theta)  #
+                    dm5 = (-PITCH / 2 - x[-1]) / np.cos(theta)  #
                     # distance to left boundary
                     dm.append(dm5)
-                    dm6 = (-pitch / 2 - y[-1]) / np.sin(theta)  #
+                    dm6 = (-PITCH / 2 - y[-1]) / np.sin(theta)  #
                     # distance to bottom boundary
                     dm.append(dm6)
                 else:
@@ -331,17 +323,17 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                     # outer surface")
                     dm1 = 1e100
                     dm2 = 1e100
-                    dm3 = (pitch / 2 - x[-1]) / np.cos(theta)  #
+                    dm3 = (PITCH / 2 - x[-1]) / np.cos(theta)  #
                     # distance to right boundary
                     dm.append(dm3)
-                    dm4 = (pitch / 2 - y[-1]) / np.sin(theta)  #
+                    dm4 = (PITCH / 2 - y[-1]) / np.sin(theta)  #
                     # distance to top boundary
                     dm.append(dm4)
-                    dm5 = (-pitch / 2 - x[-1]) / np.cos(theta)  #
+                    dm5 = (-PITCH / 2 - x[-1]) / np.cos(theta)  #
                     # distance to left boundary
                     dm.append(dm5)
 
-                    dm6 = (-pitch / 2 - y[-1]) / np.sin(theta)  #
+                    dm6 = (-PITCH / 2 - y[-1]) / np.sin(theta)  #
                     # distance to bottom boundary
                     dm.append(dm6)
                 for k in range(len(dm)):
@@ -443,17 +435,17 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
     # =========================================================#
     # Plotting Geometry #
     # =========================================================#
-    plt.gcf().gca().add_artist(plt.Circle((0, 0), r_fuel, fill=False))
-    plt.gcf().gca().add_artist(plt.Circle((0, 0), r_clad_in, fill=False))
-    plt.gcf().gca().add_artist(plt.Circle((0, 0), r_clad_out, fill=False))
+    plt.gcf().gca().add_artist(plt.Circle((0, 0), R_FUEL, fill=False))
+    plt.gcf().gca().add_artist(plt.Circle((0, 0), R_CLAD_IN, fill=False))
+    plt.gcf().gca().add_artist(plt.Circle((0, 0), R_CLAD_OUT, fill=False))
     plt.gcf().gca().add_artist(
-        plt.Rectangle((-pitch / 2, -pitch / 2), width=pitch, height=pitch, fill=False)
+        plt.Rectangle((-PITCH / 2, -PITCH / 2), width=PITCH, height=PITCH, fill=False)
     )
     plt.xlim(-1, 1)
     plt.ylim(-1, 1)
 
     # Neutron Flux Spectrum
-    A = np.pi * r_fuel**2
+    A = np.pi * R_FUEL**2
     c = Neutrons_Number * 10  # scaling factor
     x1 = ENERGY_GROUPS
     y1 = np.array(FuelSurfNeuNum) / np.array(A * c)
