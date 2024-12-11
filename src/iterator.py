@@ -13,6 +13,7 @@ from scipy.interpolate import interp1d
 
 from src.calc_utils import CalcGroup
 from src.cross_sect import CrossSections
+from src.constants import *
 
 np.random.seed()
 
@@ -48,20 +49,8 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
     Neutrons_Produced = 0  # Number of fission neutrons
     interaction_point_x = []  # list for x coordinate of interaction point
     interaction_point_y = []  # list for y coordinate of interaction point
-    FuelSurfNeuNum = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-    CladSurfNeuNum = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-    Group_Energy = [
-        3e1,  # Group0
-        3e0,  # Group1
-        3e-1,  # Group2
-        3e-2,  # Group3
-        3e-3,  # Group4
-        3e-4,  # Group5
-        3e-5,  # Group6
-        3e-6,  # Group7
-        3e-7,  # Group8
-        3e-8,
-    ]  # Group9
+    FuelSurfNeuNum = 10 * [0]  # [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    CladSurfNeuNum = 10 * [0]  # [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 
     Fission = 0  # Number of fission interactions
     nu = 0
@@ -466,7 +455,7 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
     # Neutron Flux Spectrum
     A = np.pi * r_fuel**2
     c = Neutrons_Number * 10  # scaling factor
-    x1 = Group_Energy
+    x1 = ENERGY_GROUPS
     y1 = np.array(FuelSurfNeuNum) / np.array(A * c)
     x2 = np.linspace(0, 30, 500)
     y2 = 0.453 * np.sinh((2.29 * x2) ** 0.5) * np.exp(-x2 * 1.036)

@@ -3,7 +3,6 @@
 ###########################################################
 # add folder source to path
 import sys
-
 sys.path.append("src")
 
 from src.iterator import MC_2D_reactor
