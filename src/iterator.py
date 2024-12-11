@@ -417,7 +417,7 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
 
                     ######### chain reaction  ########
                     Neutrons_Number += nf
-                    theta1 = np.append(theta1, theta * np.ones(nf))
+                    theta1 = np.append(theta1, theta1[i] * np.ones(nf))
                     r = np.append(r, r[i] * np.ones(nf))
                     Neutrons_Energy = np.append(Neutrons_Energy, maxwell.rvs(size=nf))
                     Neutrons_Produced += nf
