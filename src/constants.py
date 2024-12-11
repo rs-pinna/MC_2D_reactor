@@ -1,5 +1,22 @@
 import numpy as np
 
+
+O_BIG = 1e10
+O_SMALL = 1e-10
+
+# =========================================================#
+# Materials #
+# =========================================================#
+URAN_A = 238.02891  # Mass Number(A) of Uranium
+URAN_RHO = 10.97  # g / cc
+
+ZIRC_A = 26.981539  # Mass Number(A) of Zirconium
+ZIRC_RHO = 2.70  # g / cc
+
+WATER_A = 1.00794  # Mass Number(A) of H
+WATER_RHO = 1  # g/cc
+
+
 # =========================================================#
 # Neutron energy groups #
 # =========================================================#
@@ -79,5 +96,5 @@ SIGMA_S = np.array(
 R_FUEL = 0.53  # Fuel radius
 R_CLAD_IN = 0.53  # Cladding inner radius
 R_CLAD_OUT = 0.90  # Cladding outer radius
-T_CLAD = R_CLAD_OUT - R_CLAD_IN   # Cladding thickness
+T_CLAD = R_CLAD_OUT - R_CLAD_IN  # Cladding thickness
 PITCH = 1.837  # Cell pitch

@@ -6,6 +6,7 @@ import sys
 
 sys.path.append("src")
 
+import time
 import numpy as np
 import matplotlib.pyplot as plt
 from scipy.stats import maxwell
@@ -37,12 +38,8 @@ Returns
 None
 """
 
+
 def MC_2D_reactor(Neutrons_Number: int) -> None:
-
-
-    print(
-        "Number of Neutrons.......................= ", Neutrons_Number
-    )  # Number of initial neutrons
 
     # =========================================================#
     # Initialization #
@@ -79,8 +76,17 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
     # Calculations #
     # =========================================================#
 
-    for i in range(Neutrons_Number):  # Loop for each neutron
-        print("Neutron ", i)
+    # save the time at this point
+    start_time = time.time()
+    i = -1
+    iter_limit = 3 * Neutrons_Number
+    while i < Neutrons_Number - 1:
+        i += 1
+        # for i in range(Neutrons_Number):  # Loop for each neutron
+        if i % 1000 == 0:
+            print("Neutron ", i)
+        if i > iter_limit:
+            break
 
         # Initialize parameters
         alive = 1  # Neutron life parameter
@@ -106,6 +112,8 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
 
         # Track neutron while it is alive
         while alive == 1:
+
+            # evaluate macroscopic cross sections
             sig = CrossSections(
                 Energy, region
             )  # Load Cross Sections sig=[sig_f,sig_c,sig_s,sig_t]
@@ -117,8 +125,8 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                 # print("fuel(UO2)")
                 # UO2 Fuel
 
-                A = 238.02891  # Mass Number(A) of Uranium
-                density = 10.97  # g / cc
+                A = URAN_A  # Mass Number(A) of Uranium
+                density = URAN_RHO  # g / cc
                 if regionchange == 0:
                     # print("new theta")
                     theta = 2 * np.pi * np.random.random()  # sample new direction angle
@@ -147,7 +155,7 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                 # print("delta cannot be negative")
                 break
             for k in range(len(df)):
-                if df[k] > 1e-9:
+                if df[k] > O_SMALL:
                     d_pos.append(df[k])
             d_pos.sort()
             # print(d)
@@ -184,9 +192,9 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
             # Cladding Region #
             # =========================================================#
             if region == 1:
-                # Aluminum Cladding
-                A = 26.981539  # Mass Number(A) of Zirconium
-                density = 2.70  # g / cc
+                # Zircaloy Cladding
+                A = ZIRC_A  # Mass Number(A) of Zirconium
+                density = ZIRC_RHO  # g / cc
                 # print("cladding(Zirconium)")
                 if regionchange == 0:
                     # print("new theta")
@@ -225,8 +233,8 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                         break
                 else:
                     # print("no intersection with cladding inner surface")
-                    dc1 = 1e100
-                    dc2 = 1e100
+                    dc1 = O_BIG
+                    dc2 = O_BIG
                     if delta_out >= 0:
                         dc3 = (-b - delta_out**0.5) / (2 * a)
                         dc.append(dc3)
@@ -244,7 +252,6 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                 dmin = d_pos[0]
                 # print(dmin)
                 if d >= dmin:
-
                     # Neutron is leaving the cladding region(1)
                     CladSurfNeuNum[CalcGroup(Energy)] = (
                         CladSurfNeuNum[CalcGroup(Energy)] + 1
@@ -276,8 +283,8 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
             # =========================================================#
             if region == 2:
                 # H2O Moderator
-                A = 1.00794  # Mass Number(A) of H
-                density = 1  # g/cc
+                A = WATER_A  # Mass Number(A) of H
+                density = WATER_RHO  # g/cc
                 # print("moderator(water)")
                 if regionchange == 0:
                     # print("new theta")
@@ -321,8 +328,8 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                 else:
                     # print("no intersection with cladding
                     # outer surface")
-                    dm1 = 1e100
-                    dm2 = 1e100
+                    dm1 = O_BIG
+                    dm2 = O_BIG
                     dm3 = (PITCH / 2 - x[-1]) / np.cos(theta)  #
                     # distance to right boundary
                     dm.append(dm3)
@@ -332,7 +339,6 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                     dm5 = (-PITCH / 2 - x[-1]) / np.cos(theta)  #
                     # distance to left boundary
                     dm.append(dm5)
-
                     dm6 = (-PITCH / 2 - y[-1]) / np.sin(theta)  #
                     # distance to bottom boundary
                     dm.append(dm6)
@@ -390,47 +396,59 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                     y.append(y[-1] + d * np.sin(theta))  # y
                     # coordinate of projected interaction point
                     # plt.plot(x[-2:], y[-2:], '-y')
-                    interaction = 0
 
             # =========================================================#
             # Interactions #
             # =========================================================#
             if interaction == 1:
-                # sig=[sig_f,sig_c,sig_s,sig_t]
                 interaction = 0
                 interaction_point_x.append(x[-1])
                 interaction_point_y.append(y[-1])
-                # Find interaction type
+                # Find interaction type with MC
                 rnd = np.random.random()
                 if rnd <= (sig[0] / sig[3]):
-                    # print("Fisson")
-                    Fission = Fission + 1
+                    # print("Fission")
+                    Fission += 1
                     alive = 0
                     if np.random.random() < 0.5:
                         nf = 2
                     else:
                         nf = 3
-                    Neutrons_Produced = Neutrons_Produced + nf
+
+                    ######### chain reaction  ########
+                    Neutrons_Number += nf
+                    theta1 = np.append(theta1, theta * np.ones(nf))
+                    r = np.append(r, r[i] * np.ones(nf))
+                    Neutrons_Energy = np.append(Neutrons_Energy, maxwell.rvs(size=nf))
+                    Neutrons_Produced += nf
                     nu = Neutrons_Produced / Fission
+                    ###################################
+
                 elif (sig[0] / sig[3]) < rnd and rnd <= ((sig[0] + sig[1]) / sig[3]):
                     # print("Capture")
-                    Capture = Capture + 1
+                    Capture += 1
                     alive = 0
                 else:
                     # print("Scattering")
-                    Scattering = Scattering + 1
-                # =====================
-                # Neutron Slowing Down
+                    Scattering += 1
+                    # =====================
+                    # Neutron Slowing Down
+                    # =====================
+                    ksi = 1 + np.log((A - 1) / (A + 1)) * (A - 1) ** 2 / (
+                        2 * A
+                    )  # Collision Energy Loss Parameter
+                    E.append(
+                        E[-1] * np.exp(-ksi)
+                    )  # Average Energy of Neutron after collision
+                    Energy = E[-1]
+                    # plt.plot(interaction_point_x,interaction_point_y,'*r')
 
-                # =====================
-                ksi = 1 + np.log((A - 1) / (A + 1)) * (A - 1) ** 2 / (
-                    2 * A
-                )  # Collision Energy Loss Parameter
-                E.append(
-                    E[-1] * np.exp(-ksi)
-                )  # Average Energy of Neutron after collision
-                Energy = E[-1]
-                # plt.plot(interaction_point_x,interaction_point_y,'*r')
+        # =========================================================#
+        # Iterator end #
+        # =========================================================#
+
+    # save the time at this point
+    end_time = time.time()
 
     # =========================================================#
     # Plotting Geometry #
@@ -463,19 +481,28 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
     # Results #
     # =========================================================#
     Neutrons_Lost = Leakage + Absorption + Fission
-    keff = (Neutrons_Produced + Leakage) / Neutrons_Lost
+    Leakage_in = Leakage  # neutrons leaked into the system
+    keff = (Neutrons_Produced + Leakage_in) / Neutrons_Lost
     Interactions = Scattering + Absorption + Fission
+    print(
+        "Number of Neutrons.......................= ", Neutrons_Number
+    )  # Number of initial neutrons
+    print(
+        f"Calculation speed.(neutrons/s)...........= {Neutrons_Number/(end_time - start_time):.1f}"
+    )
     Absorption = Fission + Capture
-    print("Number of Interactions...................= ", Interactions)
-    print("Number of Scattering Events..............= ", Scattering)
-    print("Number of Capture Events.................= ", Capture)
-    print("Number of Fission Events.................= ", Fission)
-    print("Number of Absorption Events..............= ", Absorption)
-    print("Averega nu...............................= ", nu)
-    print("Number of Neutrons Produced by Fission...= ", Neutrons_Produced)
-    print("Number of Neutrons Leaked from System....= ", Leakage)
-    print("Number of Neutrons Leaked into System....= ", Leakage)
-    print("Effective Multiplication Factor(keff)....= ", keff)
+    print(f"Number of Interactions...................= {Interactions}")
+    print(f"Number of Scattering Events..............= {Scattering}")
+    print(f"Number of Capture Events.................= {Capture}")
+    print(f"Number of Fission Events.................= {Fission}")
+    print(f"Number of Absorption Events..............= {Absorption}")
+    print(
+        f"Average nu...............................= {nu:.3f}"
+    )  # Average number of neutrons produced per fission
+    print(f"Number of Neutrons Produced by Fission...= {Neutrons_Produced}")
+    print(f"Number of Neutrons Leaked from System....= {Leakage}")
+    print(f"Number of Neutrons Leaked into System....= {Leakage_in}")
+    print(f"Effective Multiplication Factor(keff)....= {keff:.3f}")
     plt.show()
 
     ############################################
