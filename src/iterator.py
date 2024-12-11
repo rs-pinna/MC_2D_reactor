@@ -44,6 +44,9 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
     # =========================================================#
     # Initialization #
     # =========================================================#
+    abs_wall = True  # absorbing boundary
+    chain = False  # chain reaction
+
     Neutrons_Produced = 0  # Number of fission neutrons
     interaction_point_x = []  # list for x coordinate of interaction point
     interaction_point_y = []  # list for y coordinate of interaction point
@@ -53,7 +56,6 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
     Fission = 0  # Number of fission interactions
     nu = 0
     Capture = 0  # Number of absorption interactions
-    Absorption = 0  # Number of absorption interactions
     Scattering = 0  # Number of scattering interactions
     Leakage = 0  # Number of leaked neutrons
 
@@ -361,6 +363,8 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                         region = 1
                     elif dmin == dm3:
                         # print("leaving from right boundary")
+                        if abs_wall:
+                            alive = 0
                         boundary = 1
                         Leakage = Leakage + 1
                         # print("appeared from left boundary")
@@ -368,6 +372,8 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                         y.append(y[-1])
                     elif dmin == dm4:
                         # print("leaving from top boundary")
+                        if abs_wall:
+                            alive = 0
                         boundary = 1
                         Leakage = Leakage + 1
                         # print("appeared at bottom boundary")
@@ -375,6 +381,8 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                         y.append(-y[-1])
                     elif dmin == dm5:
                         # print("leaving from left boundary")
+                        if abs_wall:
+                            alive = 0
                         boundary = 1
                         Leakage = Leakage + 1
                         # print("appeared at right boundary")
@@ -382,6 +390,8 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                         y.append(y[-1])
                     elif dmin == dm6:
                         # print("leaving from bottom boundary")
+                        if abs_wall:
+                            alive = 0
                         boundary = 1
                         Leakage = Leakage + 1
                         # print("appeared at top boundary")
@@ -415,13 +425,16 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                     else:
                         nf = 3
 
-                    ######### chain reaction  ########
-                    Neutrons_Number += nf
-                    theta1 = np.append(theta1, theta1[i] * np.ones(nf))
-                    r = np.append(r, r[i] * np.ones(nf))
-                    Neutrons_Energy = np.append(Neutrons_Energy, maxwell.rvs(size=nf))
                     Neutrons_Produced += nf
-                    nu = Neutrons_Produced / Fission
+
+                    ######### chain reaction  ########
+                    if chain:
+                        Neutrons_Number += nf
+                        theta1 = np.append(theta1, theta1[i] * np.ones(nf))
+                        r = np.append(r, r[i] * np.ones(nf))
+                        Neutrons_Energy = np.append(
+                            Neutrons_Energy, maxwell.rvs(size=nf)
+                        )
                     ###################################
 
                 elif (sig[0] / sig[3]) < rnd and rnd <= ((sig[0] + sig[1]) / sig[3]):
@@ -480,22 +493,23 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
     # =========================================================#
     # Results #
     # =========================================================#
-    Neutrons_Lost = Leakage + Absorption + Fission
-    Leakage_in = Leakage  # neutrons leaked into the system
+    Absorption = Fission + Capture
+    Neutrons_Lost = Absorption + Leakage
+    Leakage_in = 0  # Leakage  # neutrons leaked into the system
+    nu = Neutrons_Produced / Fission
     keff = (Neutrons_Produced + Leakage_in) / Neutrons_Lost
-    Interactions = Scattering + Absorption + Fission
+    Interactions = Scattering + Absorption
     print(
         "Number of Neutrons.......................= ", Neutrons_Number
     )  # Number of initial neutrons
     print(
         f"Calculation speed.(neutrons/s)...........= {Neutrons_Number/(end_time - start_time):.1f}"
     )
-    Absorption = Fission + Capture
     print(f"Number of Interactions...................= {Interactions}")
     print(f"Number of Scattering Events..............= {Scattering}")
-    print(f"Number of Capture Events.................= {Capture}")
-    print(f"Number of Fission Events.................= {Fission}")
     print(f"Number of Absorption Events..............= {Absorption}")
+    print(f"  Number of Capture Events...............= {Capture}")
+    print(f"  Number of Fission Events...............= {Fission}")
     print(
         f"Average nu...............................= {nu:.3f}"
     )  # Average number of neutrons produced per fission
