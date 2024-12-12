@@ -9,4 +9,4 @@ sys.path.append("src")
 from src.iterator import MC_2D_reactor
 
 if __name__ == "__main__":
-    MC_2D_reactor(100)
+    MC_2D_reactor(2)

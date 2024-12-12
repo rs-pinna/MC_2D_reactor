@@ -44,9 +44,9 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
     # =========================================================#
     # Initialization #
     # =========================================================#
-    abs_coeff = 0.037  # absorbing coefficient of boundary
+    abs_coeff = 0.04  # 0.037  # absorbing coefficient of boundary
     chain = True  # chain reaction
-    plotting = False
+    plotting = True
 
     Neutrons_Produced = 0  # Number of fission neutrons
     interaction_point_x = []  # list for x coordinate of interaction point
@@ -184,7 +184,7 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                     x.append(x[-1] + dmin * np.cos(theta))
                     y.append(y[-1] + dmin * np.sin(theta))
                     if plotting:
-                        plt.plot(x[-2:], y[-2:], "-y")
+                        plt.plot(x[-2:], y[-2:], "-y", alpha=0.25)
                 else:
                     # Neutron is interacting at fuel region
                     # print("interaction in fuel")
