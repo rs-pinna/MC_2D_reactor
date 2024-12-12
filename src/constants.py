@@ -16,6 +16,14 @@ ZIRC_RHO = 2.70  # g / cc
 WATER_A = 1.00794  # Mass Number(A) of H
 WATER_RHO = 1  # g/cc
 
+# =========================================================#
+# Geometry #
+# =========================================================#
+R_FUEL = 0.1  # Fuel radius
+R_CLAD_IN = 0.1  # Cladding inner radius
+R_CLAD_OUT = 0.15  # Cladding outer radius
+T_CLAD = R_CLAD_OUT - R_CLAD_IN  # Cladding thickness
+PITCH = 1.837  # Cell pitch
 
 # =========================================================#
 # Neutron energy groups #
@@ -88,13 +96,3 @@ SIGMA_S = np.array(
         [4.36e1, 2.41e-1, 6.91e-1],
     ]
 )
-
-
-# =========================================================#
-# Geometry #
-# =========================================================#
-R_FUEL = 0.53  # Fuel radius
-R_CLAD_IN = 0.53  # Cladding inner radius
-R_CLAD_OUT = 0.90  # Cladding outer radius
-T_CLAD = R_CLAD_OUT - R_CLAD_IN  # Cladding thickness
-PITCH = 1.837  # Cell pitch

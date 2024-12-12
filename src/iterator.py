@@ -44,8 +44,9 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
     # =========================================================#
     # Initialization #
     # =========================================================#
-    abs_wall = True  # absorbing boundary
-    chain = False  # chain reaction
+    abs_coeff = 0.037  # absorbing coefficient of boundary
+    chain = True  # chain reaction
+    plotting = False
 
     Neutrons_Produced = 0  # Number of fission neutrons
     interaction_point_x = []  # list for x coordinate of interaction point
@@ -81,13 +82,16 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
     # save the time at this point
     start_time = time.time()
     i = -1
-    iter_limit = 3 * Neutrons_Number
+    iter_limit = 2 * Neutrons_Number + 30000
     while i < Neutrons_Number - 1:
         i += 1
         # for i in range(Neutrons_Number):  # Loop for each neutron
-        if i % 1000 == 0:
+        if i % 100 == 0:
             print("Neutron ", i)
         if i > iter_limit:
+            print("Iter limit reached ", i)
+            print("Neutrons projected ", Neutrons_Number)
+            Neutrons_Number = i
             break
 
         # Initialize parameters
@@ -110,7 +114,8 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
         y.append(
             r[i] * np.sin(theta1[i])
         )  # Initial y coordinate of radial neutron location
-        plt.plot(x, y, "*g")  # Mark initial position of neutron
+        if plotting:
+            plt.scatter(x, y, c="g", s=9)  # Mark initial position of neutron
 
         # Track neutron while it is alive
         while alive == 1:
@@ -153,42 +158,45 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                     df.append(df1)
                     df2 = (-b + delta**0.5) / (2 * a)
                     df.append(df2)
-            else:
-                # print("delta cannot be negative")
-                break
-            for k in range(len(df)):
-                if df[k] > O_SMALL:
-                    d_pos.append(df[k])
-            d_pos.sort()
-            # print(d)
-            # print(df)
-            dmin = d_pos[0]
-            # print(dmin)
-            if d >= dmin:
-                # Neutron is leaving the fuel region(0)
-                # and entering the cladding region(1)
+                else:
+                    print("delta cannot be negative")
+                    break
 
-                # print("fuel -> cladding")
-                FuelSurfNeuNum[CalcGroup(Energy)] = (
-                    FuelSurfNeuNum[CalcGroup(Energy)] + 1
-                )
-                regionchange = 1
-                surface = 1
-                region = 1
-                x.append(x[-1] + dmin * np.cos(theta))
-                y.append(y[-1] + dmin * np.sin(theta))
-                plt.plot(x[-2:], y[-2:], "-y")
-            else:
-                # Neutron is interacting at fuel region
-                # print("interaction in fuel")
-                interaction = 1
-                x.append(
-                    x[-1] + d * np.cos(theta)
-                )  # x coordinate of projected interaction point
-                y.append(
-                    y[-1] + d * np.sin(theta)
-                )  # y coordinate of projected interaction point
-                plt.plot(x[-2:], y[-2:], "-y")
+                for k in range(len(df)):
+                    if df[k] > O_SMALL:
+                        d_pos.append(df[k])
+                d_pos.sort()
+                # print(d)
+                # print(df)
+                dmin = d_pos[0]
+                # print(dmin)
+                if d >= dmin:
+                    # Neutron is leaving the fuel region(0)
+                    # and entering the cladding region(1)
+
+                    # print("fuel -> cladding")
+                    FuelSurfNeuNum[CalcGroup(Energy)] = (
+                        FuelSurfNeuNum[CalcGroup(Energy)] + 1
+                    )
+                    regionchange = 1
+                    surface = 1
+                    region = 1
+                    x.append(x[-1] + dmin * np.cos(theta))
+                    y.append(y[-1] + dmin * np.sin(theta))
+                    if plotting:
+                        plt.plot(x[-2:], y[-2:], "-y")
+                else:
+                    # Neutron is interacting at fuel region
+                    # print("interaction in fuel")
+                    interaction = 1
+                    x.append(
+                        x[-1] + d * np.cos(theta)
+                    )  # x coordinate of projected interaction point
+                    y.append(
+                        y[-1] + d * np.sin(theta)
+                    )  # y coordinate of projected interaction point
+                    if plotting:
+                        plt.plot(x[-2:], y[-2:], "-y", alpha=0.25)
 
             # =========================================================#
             # Cladding Region #
@@ -204,7 +212,7 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                 else:
                     # print("same theta")
                     theta = theta  # keep direction angle same
-                regionchange = 0
+                    regionchange = 0
                 d = -(1 / sig[3]) * np.log(
                     np.random.random()
                 )  # the distance neutron goes before interaction
@@ -231,7 +239,7 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                         dc4 = (-b + delta_out**0.5) / (2 * a)
                         dc.append(dc4)
                     else:
-                        # print("delta_out cannot be negative")
+                        print("delta_out cannot be negative")
                         break
                 else:
                     # print("no intersection with cladding inner surface")
@@ -246,7 +254,7 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                         # print("delta_out cannot be negative")
                         break
                 for k in range(len(dc)):
-                    if dc[k] > 1e-9:
+                    if dc[k] > O_SMALL:
                         d_pos.append(dc[k])
                 d_pos.sort()
                 # print(d)
@@ -269,7 +277,8 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                         surface = 1
                     x.append(x[-1] + dmin * np.cos(theta))
                     y.append(y[-1] + dmin * np.sin(theta))
-                    plt.plot(x[-2:], y[-2:], "-y")
+                    if plotting:
+                        plt.plot(x[-2:], y[-2:], "-y", alpha=0.25)
                 else:
                     # Neutron is interacting at cladding region
                     # print("interaction in cladding")
@@ -278,7 +287,8 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                     # coordinate of projected interaction point
                     y.append(y[-1] + d * np.sin(theta))  # y
                     # coordinate of projected interaction point
-                    plt.plot(x[-2:], y[-2:], "-y")
+                    if plotting:
+                        plt.plot(x[-2:], y[-2:], "-y", alpha=0.25)
 
             # =========================================================#
             # Moderator Region #
@@ -294,10 +304,8 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                     # sample new direction angle
                 else:
                     # print("same theta")
-                    theta = theta  #
-                    # keep direction angle same
-
-                regionchange = 0
+                    theta = theta  # keep direction angle same
+                    regionchange = 0
                 d = -(1 / sig[3]) * np.log(np.random.random())  #
                 # the distance neutron goes before interaction
                 # print(d, theta)
@@ -357,14 +365,15 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                     regionchange = 1
                     x.append(x[-1] + dmin * np.cos(theta))
                     y.append(y[-1] + dmin * np.sin(theta))
-                    plt.plot(x[-2:], y[-2:], "-y")
+                    if plotting:
+                        plt.plot(x[-2:], y[-2:], "-y", alpha=0.25)
+
                     if dmin == dm1 or dmin == dm2:
                         # print("moderator -> cladding")
                         region = 1
                     elif dmin == dm3:
                         # print("leaving from right boundary")
-                        if abs_wall:
-                            alive = 0
+                        alive = np.random.choice([0, 1], p=[abs_coeff, (1 - abs_coeff)])
                         boundary = 1
                         Leakage = Leakage + 1
                         # print("appeared from left boundary")
@@ -372,8 +381,7 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                         y.append(y[-1])
                     elif dmin == dm4:
                         # print("leaving from top boundary")
-                        if abs_wall:
-                            alive = 0
+                        alive = np.random.choice([0, 1], p=[abs_coeff, (1 - abs_coeff)])
                         boundary = 1
                         Leakage = Leakage + 1
                         # print("appeared at bottom boundary")
@@ -381,8 +389,7 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                         y.append(-y[-1])
                     elif dmin == dm5:
                         # print("leaving from left boundary")
-                        if abs_wall:
-                            alive = 0
+                        alive = np.random.choice([0, 1], p=[abs_coeff, (1 - abs_coeff)])
                         boundary = 1
                         Leakage = Leakage + 1
                         # print("appeared at right boundary")
@@ -390,8 +397,7 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                         y.append(y[-1])
                     elif dmin == dm6:
                         # print("leaving from bottom boundary")
-                        if abs_wall:
-                            alive = 0
+                        alive = np.random.choice([0, 1], p=[abs_coeff, (1 - abs_coeff)])
                         boundary = 1
                         Leakage = Leakage + 1
                         # print("appeared at top boundary")
@@ -405,7 +411,8 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                     # coordinate of projected interaction point
                     y.append(y[-1] + d * np.sin(theta))  # y
                     # coordinate of projected interaction point
-                    # plt.plot(x[-2:], y[-2:], '-y')
+                    if plotting:
+                        plt.plot(x[-2:], y[-2:], "-y", alpha=0.25)
 
             # =========================================================#
             # Interactions #
@@ -418,13 +425,10 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                 rnd = np.random.random()
                 if rnd <= (sig[0] / sig[3]):
                     # print("Fission")
+                    _color = "r"
                     Fission += 1
                     alive = 0
-                    if np.random.random() < 0.5:
-                        nf = 2
-                    else:
-                        nf = 3
-
+                    nf = np.random.choice([2, 3])
                     Neutrons_Produced += nf
 
                     ######### chain reaction  ########
@@ -439,11 +443,14 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
 
                 elif (sig[0] / sig[3]) < rnd and rnd <= ((sig[0] + sig[1]) / sig[3]):
                     # print("Capture")
+                    _color = "b"
                     Capture += 1
                     alive = 0
                 else:
                     # print("Scattering")
+                    _color = "y"
                     Scattering += 1
+                    alive = 1
                     # =====================
                     # Neutron Slowing Down
                     # =====================
@@ -454,7 +461,15 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                         E[-1] * np.exp(-ksi)
                     )  # Average Energy of Neutron after collision
                     Energy = E[-1]
-                    # plt.plot(interaction_point_x,interaction_point_y,'*r')
+
+                if plotting:
+                    plt.scatter(
+                        interaction_point_x,
+                        interaction_point_y,
+                        c=_color,
+                        alpha=0.25,
+                        s=3,
+                    )
 
         # =========================================================#
         # Iterator end #
@@ -495,15 +510,15 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
     # =========================================================#
     Absorption = Fission + Capture
     Neutrons_Lost = Absorption + Leakage
-    Leakage_in = 0  # Leakage  # neutrons leaked into the system
-    nu = Neutrons_Produced / Fission
-    keff = (Neutrons_Produced + Leakage_in) / Neutrons_Lost
+    Leakage_in = (1 - abs_coeff) * Leakage  # Leakage  # neutrons leaked into the system
+    nu = Neutrons_Produced / (Fission + O_SMALL)
+    keff = (Neutrons_Produced + Leakage_in) / (Neutrons_Lost + O_SMALL)
     Interactions = Scattering + Absorption
     print(
         "Number of Neutrons.......................= ", Neutrons_Number
     )  # Number of initial neutrons
     print(
-        f"Calculation speed.(neutrons/s)...........= {Neutrons_Number/(end_time - start_time):.1f}"
+        f"Calculation speed.(neutrons/s)...........= {Neutrons_Number/(end_time - start_time + O_SMALL):.1f}"
     )
     print(f"Number of Interactions...................= {Interactions}")
     print(f"Number of Scattering Events..............= {Scattering}")
@@ -515,9 +530,9 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
     )  # Average number of neutrons produced per fission
     print(f"Number of Neutrons Produced by Fission...= {Neutrons_Produced}")
     print(f"Number of Neutrons Leaked from System....= {Leakage}")
-    print(f"Number of Neutrons Leaked into System....= {Leakage_in}")
-    print(f"Effective Multiplication Factor(keff)....= {keff:.3f}")
+    print(f"Number of Neutrons Leaked into System....= {Leakage_in:.0f}")
+    print(f"Effective Multiplication Factor(keff)....= {keff:.6f}")
     plt.show()
 
     ############################################
-    return
+    return None
