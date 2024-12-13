@@ -102,7 +102,7 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
         surface = 0  # Surface control parameter
         region = 0  # Region control parameter, [fuel,cladding,moderator]=[0,1,2]
 
-        # Initilize neutron location and energy
+        # Initialize neutron location and energy
         E = []  # list for neutron energy
         E.append(Neutrons_Energy[i])
         Energy = E[-1]
@@ -353,7 +353,7 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                     # distance to bottom boundary
                     dm.append(dm6)
                 for k in range(len(dm)):
-                    if dm[k] > 1e-9:
+                    if dm[k] > O_SMALL:
                         d_pos.append(dm[k])
                 d_pos.sort()
                 # print(d)
