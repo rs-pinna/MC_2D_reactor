@@ -12,7 +12,7 @@ import matplotlib.pyplot as plt
 from scipy.stats import maxwell
 from scipy.interpolate import interp1d
 
-from src.calc_utils import CalcGroup
+from src.calculation import CalcGroup
 from src.cross_sect import CrossSections
 from src.constants import *
 
@@ -45,8 +45,8 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
     # Initialization #
     # =========================================================#
     abs_coeff = 0.04  # 0.037  # absorbing coefficient of boundary
-    chain = True  # chain reaction
-    plotting = True
+    chain = False  # chain reaction
+    plotting = False
 
     Neutrons_Produced = 0  # Number of fission neutrons
     interaction_point_x = []  # list for x coordinate of interaction point
@@ -481,30 +481,33 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
     # =========================================================#
     # Plotting Geometry #
     # =========================================================#
-    plt.gcf().gca().add_artist(plt.Circle((0, 0), R_FUEL, fill=False))
-    plt.gcf().gca().add_artist(plt.Circle((0, 0), R_CLAD_IN, fill=False))
-    plt.gcf().gca().add_artist(plt.Circle((0, 0), R_CLAD_OUT, fill=False))
-    plt.gcf().gca().add_artist(
-        plt.Rectangle((-PITCH / 2, -PITCH / 2), width=PITCH, height=PITCH, fill=False)
-    )
-    plt.xlim(-1, 1)
-    plt.ylim(-1, 1)
+    if plotting:
+        plt.gcf().gca().add_artist(plt.Circle((0, 0), R_FUEL, fill=False))
+        plt.gcf().gca().add_artist(plt.Circle((0, 0), R_CLAD_IN, fill=False))
+        plt.gcf().gca().add_artist(plt.Circle((0, 0), R_CLAD_OUT, fill=False))
+        plt.gcf().gca().add_artist(
+            plt.Rectangle(
+                (-PITCH / 2, -PITCH / 2), width=PITCH, height=PITCH, fill=False
+            )
+        )
+        plt.xlim(-1, 1)
+        plt.ylim(-1, 1)
 
-    # Neutron Flux Spectrum
-    A = np.pi * R_FUEL**2
-    c = Neutrons_Number * 10  # scaling factor
-    x1 = ENERGY_GROUPS
-    y1 = np.array(FuelSurfNeuNum) / np.array(A * c)
-    x2 = np.linspace(0, 30, 500)
-    y2 = 0.453 * np.sinh((2.29 * x2) ** 0.5) * np.exp(-x2 * 1.036)
-    plt.figure()
-    # plt.plot(x1, y1, x2, y2)
-    plt.xlabel("Energy (MeV)")
-    plt.ylabel("Flux (n/cm2/s)")
-    plt.plot(x1, y1, "-b", label="Qualifying")
-    plt.plot(x2, y2, "-r", label="Watt")
-    plt.legend(loc="upper right")
-
+        # Neutron Flux Spectrum
+        A = np.pi * R_FUEL**2
+        c = Neutrons_Number * 10  # scaling factor
+        x1 = ENERGY_GROUPS
+        y1 = np.array(FuelSurfNeuNum) / np.array(A * c)
+        x2 = np.linspace(0, 30, 500)
+        y2 = 0.453 * np.sinh((2.29 * x2) ** 0.5) * np.exp(-x2 * 1.036)
+        plt.figure()
+        # plt.plot(x1, y1, x2, y2)
+        plt.xlabel("Energy (MeV)")
+        plt.ylabel("Flux (n/cm2/s)")
+        plt.plot(x1, y1, "-b", label="Qualifying")
+        plt.plot(x2, y2, "-r", label="Watt")
+        plt.legend(loc="upper right")
+        plt.show()
     # =========================================================#
     # Results #
     # =========================================================#
@@ -532,7 +535,6 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
     print(f"Number of Neutrons Leaked from System....= {Leakage}")
     print(f"Number of Neutrons Leaked into System....= {Leakage_in:.0f}")
     print(f"Effective Multiplication Factor(keff)....= {keff:.6f}")
-    plt.show()
 
     ############################################
     return None

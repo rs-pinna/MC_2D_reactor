@@ -4,7 +4,7 @@ import sys
 
 sys.path.append("src")
 from src.constants import *
-from src.calc_utils import CalcGroup
+from src.calculation import CalcGroup
 
 
 def CrossSections(Energy: float, region: int) -> list:
