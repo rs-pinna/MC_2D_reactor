@@ -11,7 +11,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 from scipy.stats import maxwell
 from scipy.interpolate import interp1d
-
+import pandas as pd
 from src.calculation import CalcGroup
 from src.cross_sect import CrossSections
 from src.constants import *
@@ -74,7 +74,8 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
     )  # Random number for radial locations(powerlaw distribution)
     r = rnd * R_FUEL  # Radial locations of initial neutrons over r
 
-    plt.figure(figsize=(10, 10))
+    if plotting:
+        plt.figure(figsize=(10, 10))
     # =========================================================#
     # Calculations #
     # =========================================================#
@@ -83,6 +84,11 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
     start_time = time.time()
     i = -1
     iter_limit = 2 * Neutrons_Number + 30000
+
+    output_log = pd.DataFrame()
+
+    ###########################################à
+    #### loop over neutrons
     while i < Neutrons_Number - 1:
         i += 1
         # for i in range(Neutrons_Number):  # Loop for each neutron
@@ -114,16 +120,44 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
         y.append(
             r[i] * np.sin(theta1[i])
         )  # Initial y coordinate of radial neutron location
+
         if plotting:
             plt.scatter(x, y, c="g", s=9)  # Mark initial position of neutron
 
-        # Track neutron while it is alive
+        ##################################
+        # Single neutron life
+        n_step = -1
+        interaction = 0
+        intertype = 0
         while alive == 1:
-
+            n_step += 1
+            # logging
+            output_log = pd.concat(
+                [
+                    output_log,
+                    pd.DataFrame(
+                        [
+                            {
+                                "neutron": i,
+                                "step": n_step,
+                                "energy": Energy,
+                                "x": x[-1],
+                                "y": y[-1],
+                                "region": region,
+                                "interaction": interaction,
+                                "intertype": intertype,
+                            }
+                        ]
+                    ),
+                ],
+                ignore_index=True,
+            )
             # evaluate macroscopic cross sections
             sig = CrossSections(
                 Energy, region
             )  # Load Cross Sections sig=[sig_f,sig_c,sig_s,sig_t]
+            interaction = 0
+            intertype = 0
 
             # =========================================================#
             # Fuel Region #
@@ -418,13 +452,12 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
             # Interactions #
             # =========================================================#
             if interaction == 1:
-                interaction = 0
                 interaction_point_x.append(x[-1])
                 interaction_point_y.append(y[-1])
                 # Find interaction type with MC
                 rnd = np.random.random()
                 if rnd <= (sig[0] / sig[3]):
-                    # print("Fission")
+                    intertype = 1  # fission
                     _color = "r"
                     Fission += 1
                     alive = 0
@@ -442,12 +475,12 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                     ###################################
 
                 elif (sig[0] / sig[3]) < rnd and rnd <= ((sig[0] + sig[1]) / sig[3]):
-                    # print("Capture")
+                    intertype = 2  # capture
                     _color = "b"
                     Capture += 1
                     alive = 0
                 else:
-                    # print("Scattering")
+                    intertype = 3  # scatter
                     _color = "y"
                     Scattering += 1
                     alive = 1
