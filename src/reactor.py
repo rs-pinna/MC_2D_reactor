@@ -11,7 +11,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 from scipy.stats import maxwell
 from scipy.interpolate import interp1d
-
+import pandas as pd
 from src.calculation import CalcGroup, d_nearest_surface, d_cladding_surfaces
 from src.cross_sect import CrossSections
 from src.utils import output
@@ -40,6 +40,7 @@ class Reactor:
         self.Capture = 0
         self.Scattering = 0
         self.region = 0
+        self.output_log = pd.DataFrame()
 
         # =========================================================#
         # Spatial and Energy Distribution of Neutrons #
@@ -53,26 +54,52 @@ class Reactor:
         rnd = np.random.power(
             2, size=(self.Neutrons_Number)
         )  # Random number for radial locations(powerlaw distribution)
-        self.r = rnd * R_FUEL  # Radial locations of initial neutrons over r
+        self.r1 = rnd * R_FUEL  # Radial locations of initial neutrons over r
+
+    def output(self):
+        self.output_log = pd.concat(
+            [
+                self.output_log,
+                pd.DataFrame(
+                    [
+                        {
+                            "neutron": self.i,
+                            "step": self.n_step,
+                            "energy": self.Energy,
+                            "speed": self.speed_i,
+                            "x": self.x[-1],
+                            "y": self.y[-1],
+                            "theta": self.theta_i,
+                            "region": self.region,
+                            "interaction": self.interaction,
+                            "interact_type": self.intertype,
+                        }
+                    ]
+                ),
+            ],
+            ignore_index=True,
+        )
+        return None
 
     def main_neutron_loop(self):
         self.start_time = time.time()
-        i = -1
+        self.i = -1
         iter_limit = 2 * self.Neutrons_Number + 30000
-        while i < self.Neutrons_Number - 1:
-            i += 1
+        while self.i < self.Neutrons_Number - 1:
+            self.i += 1
             # for i in range(Neutrons_Number):  # Loop for each neutron
-            if i % 100 == 0:
-                print("Neutron ", i)
-            if i > iter_limit:
-                print("Iter limit reached ", i)
+            if self.i % 100 == 0:
+                print("Neutron ", self.i)
+            if self.i > iter_limit:
+                print("Iter limit reached ", self.i)
                 print("Neutrons projected ", Neutrons_Number)
-                Neutrons_Number = i
+                Neutrons_Number = self.i
                 break
 
             # Initialize parameters
             self.alive = 1  # Neutron life parameter
             self.interaction = 0  # Interaction control parameter
+            self.intertype = 0  # Interaction type
             self.boundary = 0  # Boundary control parameter
             self.regionchange = 0  # Region change control parameter
             self.surface = 0  # Surface control parameter
@@ -82,34 +109,44 @@ class Reactor:
 
             # Initialize neutron location and energy
             self.E = []  # list for neutron energy
-            self.E.append(self.Neutrons_Energy[i])
+            self.E.append(self.Neutrons_Energy[self.i])
             self.Energy = self.E[-1]
+            self.r_i = self.r1[self.i]
+            self.theta_i = self.theta1[self.i]
             self.x = []  # list for x coordinate of neutron location
             self.y = []  # list for y coordinate of neutron location
             self.x.append(
-                self.r[i] * np.cos(self.theta1[i])
+                self.r_i * np.cos(self.theta_i)
             )  # Initial x coordinate of radial neutron location
             self.y.append(
-                self.r[i] * np.sin(self.theta1[i])
+                self.r_i * np.sin(self.theta_i)
             )  # Initial y coordinate of radial neutron location
-            self.r_i = self.r[i]
-            self.theta_i = self.theta1[i]
 
-            self.neutron_life()
+            self.neutron_life()   # launch neutron life simulator
             ################
 
         self.end_time = time.time()
         output(self)
 
     def neutron_life(self):
-
+        self.n_step = -1
+        
         while self.alive == 1:
+            self.n_step += 1
+            # TODO: calculate passing time
+            self.speed_i = 1.383e4 * np.sqrt(
+                self.Energy * 1e6
+            )  # current neutron speed [m/s]
             # evaluate macroscopic cross sections
             self.sig = CrossSections(self.Energy, self.region)
+            self.output()
             self.fuel()
             self.cladding()
             self.moderator()
             self.interact()
+        else:
+            self.n_step += 1
+            self.output()
 
     def fuel(self):
         # =========================================================#
@@ -121,7 +158,7 @@ class Reactor:
         self.A = URAN_A  # Mass Number(A) of Uranium
         self.density = URAN_RHO  # g / cc
         if self.regionchange == 0:
-            self.theta = 2 * np.pi * np.random.random()  # sample new direction angle
+            self.theta_i = 2 * np.pi * np.random.random()  # sample new direction angle
 
         self.d = -(1 / self.sig[3]) * np.log(
             np.random.random()
@@ -148,10 +185,10 @@ class Reactor:
             _d = self.d
 
         self.x.append(
-            self.x[-1] + _d * np.cos(self.theta)
+            self.x[-1] + _d * np.cos(self.theta_i)
         )  # x coordinate of projected interaction point
         self.y.append(
-            self.y[-1] + _d * np.sin(self.theta)
+            self.y[-1] + _d * np.sin(self.theta_i)
         )  # y coordinate of projected interaction point
 
         return None
@@ -169,7 +206,7 @@ class Reactor:
         # print("cladding(Zirconium)")
         if self.regionchange == 0:
             # print("new theta")
-            self.theta = 2 * np.pi * np.random.random()  # sample new direction angle
+            self.theta_i = 2 * np.pi * np.random.random()  # sample new direction angle
 
         self.d = -(1 / self.sig[3]) * np.log(
             np.random.random()
@@ -198,9 +235,9 @@ class Reactor:
             self.interaction = 1
             _d = self.d
 
-        self.x.append(self.x[-1] + _d * np.cos(self.theta))  # x
+        self.x.append(self.x[-1] + _d * np.cos(self.theta_i))  # x
         # coordinate of projected interaction point
-        self.y.append(self.y[-1] + _d * np.sin(self.theta))  # y
+        self.y.append(self.y[-1] + _d * np.sin(self.theta_i))  # y
         # coordinate of projected interaction point
 
     def moderator(self):
@@ -216,7 +253,7 @@ class Reactor:
         # print("moderator(water)")
         if self.regionchange == 0:
             # print("new theta")
-            self.theta = 2 * np.pi * np.random.random()  #
+            self.theta_i = 2 * np.pi * np.random.random()  #
             # sample new direction angle
 
         self.d = -(1 / self.sig[3]) * np.log(np.random.random())  #
@@ -226,7 +263,7 @@ class Reactor:
         # ------------------------------------------
         # --
         a = 1
-        b = 2 * (self.x[-1] * np.cos(self.theta) + self.y[-1] * np.sin(self.theta))
+        b = 2 * (self.x[-1] * np.cos(self.theta_i) + self.y[-1] * np.sin(self.theta_i))
         c_out = self.x[-1] ** 2 + self.y[-1] ** 2 - R_CLAD_OUT**2
         delta_out = b**2 - 4 * a * c_out
         dm = []
@@ -236,16 +273,16 @@ class Reactor:
             dm.append(dm1)
             dm2 = (-b + delta_out**0.5) / (2 * a)
             dm.append(dm2)
-            dm3 = (PITCH / 2 - self.x[-1]) / np.cos(self.theta)  #
+            dm3 = (PITCH / 2 - self.x[-1]) / np.cos(self.theta_i)  #
             # distance to right boundary
             dm.append(dm3)
-            dm4 = (PITCH / 2 - self.y[-1]) / np.sin(self.theta)  #
+            dm4 = (PITCH / 2 - self.y[-1]) / np.sin(self.theta_i)  #
             # distance to top boundary
             dm.append(dm4)
-            dm5 = (-PITCH / 2 - self.x[-1]) / np.cos(self.theta)  #
+            dm5 = (-PITCH / 2 - self.x[-1]) / np.cos(self.theta_i)  #
             # distance to left boundary
             dm.append(dm5)
-            dm6 = (-PITCH / 2 - self.y[-1]) / np.sin(self.theta)  #
+            dm6 = (-PITCH / 2 - self.y[-1]) / np.sin(self.theta_i)  #
             # distance to bottom boundary
             dm.append(dm6)
         else:
@@ -254,19 +291,19 @@ class Reactor:
             dm1 = O_BIG
             dm2 = O_BIG
             dm3 = (PITCH / 2 - self.x[-1]) / np.cos(
-                self.theta
+                self.theta_i
             )  # distance to right boundary
             dm.append(dm3)
             dm4 = (PITCH / 2 - self.y[-1]) / np.sin(
-                self.theta
+                self.theta_i
             )  # distance to top boundary
             dm.append(dm4)
             dm5 = (-PITCH / 2 - self.x[-1]) / np.cos(
-                self.theta
+                self.theta_i
             )  # distance to left boundary
             dm.append(dm5)
             dm6 = (-PITCH / 2 - self.y[-1]) / np.sin(
-                self.theta
+                self.theta_i
             )  # distance to bottom boundary
             dm.append(dm6)
 
@@ -276,8 +313,8 @@ class Reactor:
         if self.d >= dmin:
             # Neutron is leaving the moderator region(2)
             self.regionchange = 1
-            self.x.append(self.x[-1] + dmin * np.cos(self.theta))
-            self.y.append(self.y[-1] + dmin * np.sin(self.theta))
+            self.x.append(self.x[-1] + dmin * np.cos(self.theta_i))
+            self.y.append(self.y[-1] + dmin * np.sin(self.theta_i))
 
             if dmin == dm1 or dmin == dm2:
                 # print("moderator -> cladding")
@@ -307,33 +344,30 @@ class Reactor:
             # Neutron is interacting at moderator region
             # print("interaction in cladding")
             self.interaction = 1
-            self.x.append(self.x[-1] + self.d * np.cos(self.theta))  # x
+            self.x.append(self.x[-1] + self.d * np.cos(self.theta_i))  # x
             # coordinate of projected interaction point
-            self.y.append(self.y[-1] + self.d * np.sin(self.theta))  # y
+            self.y.append(self.y[-1] + self.d * np.sin(self.theta_i))  # y
             # coordinate of projected interaction point
 
     def interact(self):
         if self.interaction != 1:
             return None
-
-        self.interaction = 0
         self.interaction_point_x.append(self.x[-1])
         self.interaction_point_y.append(self.y[-1])
         # Find interaction type with MC
         rnd = np.random.random()
         if rnd <= (self.sig[0] / self.sig[3]):
-            # print("Fission")
+            self.intertype = 1  # fission
             self._color = "r"
             self.Fission += 1
             self.alive = 0
             self.nf = np.random.choice([2, 3])
             self.Neutrons_Produced += self.nf
-
             ######### chain reaction  ########
             if self.chain:
                 self.Neutrons_Number += self.nf
                 self.theta1 = np.append(self.theta1, self.theta_i * np.ones(self.nf))
-                self.r = np.append(self.r, self.r_i * np.ones(self.nf))
+                self.r1 = np.append(self.r1, self.r_i * np.ones(self.nf))
                 self.Neutrons_Energy = np.append(
                     self.Neutrons_Energy, maxwell.rvs(size=self.nf)
                 )
@@ -342,12 +376,12 @@ class Reactor:
         elif (self.sig[0] / self.sig[3]) < rnd and rnd <= (
             (self.sig[0] + self.sig[1]) / self.sig[3]
         ):
-            # print("Capture")
+            self.intertype = 2  # capture
             self._color = "b"
             self.Capture += 1
             self.alive = 0
         else:
-            # print("Scattering")
+            self.intertype = 3  # scatter
             self._color = "y"
             self.Scattering += 1
             self.alive = 1

@@ -72,7 +72,7 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
     rnd = np.random.power(
         2, size=(Neutrons_Number)
     )  # Random number for radial locations(powerlaw distribution)
-    r = rnd * R_FUEL  # Radial locations of initial neutrons over r
+    r1 = rnd * R_FUEL  # Radial locations of initial neutrons over r
 
     if plotting:
         plt.figure(figsize=(10, 10))
@@ -107,19 +107,18 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
         regionchange = 0  # Region change control parameter
         surface = 0  # Surface control parameter
         region = 0  # Region control parameter, [fuel,cladding,moderator]=[0,1,2]
+        Energy = Neutrons_Energy[i]  # current neutron energy [MeV]
+        theta = theta1[i]  # current neutron direction
+        r = r1[i]  # current neutron radial location
 
         # Initialize neutron location and energy
         E = []  # list for neutron energy
         E.append(Neutrons_Energy[i])
-        Energy = E[-1]
+
         x = []  # list for x coordinate of neutron location
         y = []  # list for y coordinate of neutron location
-        x.append(
-            r[i] * np.cos(theta1[i])
-        )  # Initial x coordinate of radial neutron location
-        y.append(
-            r[i] * np.sin(theta1[i])
-        )  # Initial y coordinate of radial neutron location
+        x.append(r * np.cos(theta))  # Initial x coordinate of radial neutron location
+        y.append(r * np.sin(theta))  # Initial y coordinate of radial neutron location
 
         if plotting:
             plt.scatter(x, y, c="g", s=9)  # Mark initial position of neutron
@@ -131,7 +130,8 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
         intertype = 0
         while alive == 1:
             n_step += 1
-            # logging
+            speed = 1.383e4 * np.sqrt(Energy * 1e6)  # current neutron speed [m/s]
+            # logging data
             output_log = pd.concat(
                 [
                     output_log,
@@ -141,11 +141,13 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                                 "neutron": i,
                                 "step": n_step,
                                 "energy": Energy,
+                                "speed": speed,
                                 "x": x[-1],
                                 "y": y[-1],
+                                "theta": theta,
                                 "region": region,
                                 "interaction": interaction,
-                                "intertype": intertype,
+                                "interact_type": intertype,
                             }
                         ]
                     ),
@@ -173,7 +175,6 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                     theta = 2 * np.pi * np.random.random()  # sample new direction angle
                 else:
                     # print("same theta")
-                    theta = theta  # keep direction angle same
                     regionchange = 0
                 d = -(1 / sig[3]) * np.log(
                     np.random.random()
@@ -245,7 +246,6 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                     theta = 2 * np.pi * np.random.random()  # sample new direction angle
                 else:
                     # print("same theta")
-                    theta = theta  # keep direction angle same
                     regionchange = 0
                 d = -(1 / sig[3]) * np.log(
                     np.random.random()
@@ -338,7 +338,6 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                     # sample new direction angle
                 else:
                     # print("same theta")
-                    theta = theta  # keep direction angle same
                     regionchange = 0
                 d = -(1 / sig[3]) * np.log(np.random.random())  #
                 # the distance neutron goes before interaction
@@ -468,7 +467,7 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                     if chain:
                         Neutrons_Number += nf
                         theta1 = np.append(theta1, theta1[i] * np.ones(nf))
-                        r = np.append(r, r[i] * np.ones(nf))
+                        r1 = np.append(r1, r1[i] * np.ones(nf))
                         Neutrons_Energy = np.append(
                             Neutrons_Energy, maxwell.rvs(size=nf)
                         )

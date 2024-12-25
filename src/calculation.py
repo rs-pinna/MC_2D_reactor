@@ -16,7 +16,7 @@ def CalcGroup(Energy: float) -> int:
 
 def d_nearest_surface(self):
     a = 1
-    b = 2 * (self.x[-1] * np.cos(self.theta) + self.y[-1] * np.sin(self.theta))
+    b = 2 * (self.x[-1] * np.cos(self.theta_i) + self.y[-1] * np.sin(self.theta_i))
     c = self.x[-1] ** 2 + self.y[-1] ** 2 - R_FUEL**2
     delta = b**2 - 4 * a * c
 
@@ -41,7 +41,7 @@ def d_cladding_surfaces(self):
     from a point (x, y) with direction angle theta.
     """
     a = 1
-    b = 2 * (self.x[-1] * np.cos(self.theta) + self.y[-1] * np.sin(self.theta))
+    b = 2 * (self.x[-1] * np.cos(self.theta_i) + self.y[-1] * np.sin(self.theta_i))
     c_in = self.x[-1] ** 2 + self.y[-1] ** 2 - R_CLAD_IN**2
     c_out = self.x[-1] ** 2 + self.y[-1] ** 2 - R_CLAD_OUT**2
 
