@@ -1,7 +1,34 @@
 from src.constants import *
+import pandas as pd
 
 
-def output(self):
+def neutron_log(self):
+    self.output_log = pd.concat(
+        [
+            self.output_log,
+            pd.DataFrame(
+                [
+                    {
+                        "neutron": self.i,
+                        "step": self.n_step,
+                        "region": self.region,
+                        "x": self.x[-1],
+                        "y": self.y[-1],
+                        "theta": self.theta_i,
+                        "distance": self.d,
+                        "speed": self.speed_i,
+                        "energy": self.Energy,
+                        "interact_type": self.intertype,
+                    }
+                ]
+            ),
+        ],
+        ignore_index=True,
+    )
+    return None
+
+
+def output_print(self):
     # =========================================================#
     # Results #
     # =========================================================#

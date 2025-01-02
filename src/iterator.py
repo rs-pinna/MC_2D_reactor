@@ -12,7 +12,6 @@ import matplotlib.pyplot as plt
 from scipy.stats import maxwell
 from scipy.interpolate import interp1d
 import pandas as pd
-from src.calculation import CalcGroup
 from src.cross_sect import CrossSections
 from src.constants import *
 
