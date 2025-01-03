@@ -3,7 +3,7 @@ import numpy as np
 
 O_BIG = 1e10
 O_SMALL = 1e-10
-THERMAL_E = 3E-8  # MeV]
+THERMAL_E = 3e-8  # MeV]
 # =========================================================#
 # Materials #
 # =========================================================#
@@ -23,7 +23,7 @@ R_FUEL = 0.1  # Fuel radius
 R_CLAD_IN = 0.1  # Cladding inner radius
 R_CLAD_OUT = 0.15  # Cladding outer radius
 T_CLAD = R_CLAD_OUT - R_CLAD_IN  # Cladding thickness
-PITCH = 1.837  # Cell pitch
+PITCH = 2  # Cell side length
 
 # =========================================================#
 # Neutron energy groups #

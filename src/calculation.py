@@ -20,7 +20,6 @@ def d_fuel_surfaces(self):
     d_pos = [i for i in (df) if i > O_SMALL]
     if not d_pos:
         raise ValueError("No valid positive distances")
-        return None
 
     return min(d_pos)
 
@@ -41,32 +40,21 @@ def d_cladding_surfaces(self):
     d_pos = []
 
     if delta_in >= 0:
-        dc1 = (-b - delta_in**0.5) / (2 * a)
-        dc.append(dc1)
-        dc2 = (-b + delta_in**0.5) / (2 * a)
-        dc.append(dc2)
-        if delta_out >= 0:
-            dc3 = (-b - delta_out**0.5) / (2 * a)
-            dc.append(dc3)
-            dc4 = (-b + delta_out**0.5) / (2 * a)
-            dc.append(dc4)
-        else:
-            raise ValueError("delta_out cannot be negative")
-            return None
+        dc0 = (-b - delta_in**0.5) / (2 * a)
+        dc1 = (-b + delta_in**0.5) / (2 * a)
     else:
-        # print("no intersection with cladding inner surface")
+        dc0 = O_BIG
         dc1 = O_BIG
-        dc.append(dc1)
-        dc2 = O_BIG
+    #
+    dc.append(dc0)
+    dc.append(dc1)
+    if delta_out >= 0:
+        dc2 = (-b - delta_out**0.5) / (2 * a)
         dc.append(dc2)
-        if delta_out >= 0:
-            dc3 = (-b - delta_out**0.5) / (2 * a)
-            dc.append(dc3)
-            dc4 = (-b + delta_out**0.5) / (2 * a)
-            dc.append(dc4)
-        else:
-            raise ValueError("delta_out cannot be negative")
-            return None
+        dc3 = (-b + delta_out**0.5) / (2 * a)
+        dc.append(dc3)
+    else:
+        raise ValueError("delta_out cannot be negative")
 
     d_pos = [d for d in (dc) if d > O_SMALL]
 
@@ -83,45 +71,26 @@ def d_moderator_surfaces(self):
     dm = []
     d_pos = []
     if delta_out >= 0:
-        dm1 = (-b - delta_out**0.5) / (2 * a)
-        dm.append(dm1)
-        dm2 = (-b + delta_out**0.5) / (2 * a)
-        dm.append(dm2)
-        dm3 = (PITCH / 2 - self.x[-1]) / np.cos(self.theta_i)  #
-        # distance to right boundary
-        dm.append(dm3)
-        dm4 = (PITCH / 2 - self.y[-1]) / np.sin(self.theta_i)  #
-        # distance to top boundary
-        dm.append(dm4)
-        dm5 = (-PITCH / 2 - self.x[-1]) / np.cos(self.theta_i)  #
-        # distance to left boundary
-        dm.append(dm5)
-        dm6 = (-PITCH / 2 - self.y[-1]) / np.sin(self.theta_i)  #
-        # distance to bottom boundary
-        dm.append(dm6)
+        dm0 = (-b - delta_out**0.5) / (2 * a)
+        dm1 = (-b + delta_out**0.5) / (2 * a)
     else:
-        # print("no intersection with cladding
-        # outer surface")
+        dm0 = O_BIG
         dm1 = O_BIG
-        dm.append(dm1)
-        dm2 = O_BIG
-        dm.append(dm2)
-        dm3 = (PITCH / 2 - self.x[-1]) / np.cos(
-            self.theta_i
-        )  # distance to right boundary
-        dm.append(dm3)
-        dm4 = (PITCH / 2 - self.y[-1]) / np.sin(
-            self.theta_i
-        )  # distance to top boundary
-        dm.append(dm4)
-        dm5 = (-PITCH / 2 - self.x[-1]) / np.cos(
-            self.theta_i
-        )  # distance to left boundary
-        dm.append(dm5)
-        dm6 = (-PITCH / 2 - self.y[-1]) / np.sin(
-            self.theta_i
-        )  # distance to bottom boundary
-        dm.append(dm6)
+
+    dm.append(dm0)
+    dm.append(dm1)
+    dm2 = (PITCH / 2 - self.x[-1]) / np.cos(self.theta_i)  #
+    # distance to right boundary
+    dm.append(dm2)
+    dm3 = (PITCH / 2 - self.y[-1]) / np.sin(self.theta_i)  #
+    # distance to top boundary
+    dm.append(dm3)
+    dm4 = (-PITCH / 2 - self.x[-1]) / np.cos(self.theta_i)  #
+    # distance to left boundary
+    dm.append(dm4)
+    dm5 = (-PITCH / 2 - self.y[-1]) / np.sin(self.theta_i)  #
+    # distance to bottom boundary
+    dm.append(dm5)
 
     d_pos = [i for i in (dm) if i > O_SMALL]
     dmin = min(d_pos)
