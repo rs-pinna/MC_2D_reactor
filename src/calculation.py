@@ -113,12 +113,6 @@ def d_moderator_surfaces(self):
             print("Grazing impact on moderator")
         self.x[-1] += 4 * X_STEP * np.sign(self.x[-1])
         self.y[-1] += 4 * X_STEP * np.sign(self.y[-1])
-        # self.x[-1] = np.clip(
-        #    self.x[-1], -(PITCH - 4 * X_STEP) / 2, (PITCH - 4 * X_STEP) / 2
-        # )
-        # self.y[-1] = np.clip(
-        #    self.y[-1], -(PITCH - 4 * X_STEP) / 2, (PITCH - 4 * X_STEP) / 2
-        # )
         self.x[-1] = np.round(self.x[-1], decimals=self.decimals)
         self.y[-1] = np.round(self.y[-1], decimals=self.decimals)
     #

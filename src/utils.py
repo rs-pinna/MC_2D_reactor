@@ -47,6 +47,7 @@ def output_print(self):
     print(
         f"Calculation speed.(neutrons/s)...........= {self.Neutrons_Number/(self.end_time - self.start_time + O_SMALL):.1f}"
     )
+    print(f"Reactor time (seconds)..................= {self.reactor_time:.2f}")
     print(f"Number of Interactions...................= {Interactions}")
     print(f"Number of Scattering Events..............= {self.Scattering}")
     print(f"Number of Absorption Events..............= {Absorption}")

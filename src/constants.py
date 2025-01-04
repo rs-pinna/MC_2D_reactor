@@ -6,7 +6,7 @@ import numpy as np
 ABS_COEFF = 0.0
 CHAIN = False
 VERBOSE = False
-LOG_DATA = True
+LOG_DATA = False
 
 # =========================================================#
 # Limits #

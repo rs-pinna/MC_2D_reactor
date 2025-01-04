@@ -33,7 +33,8 @@ class Reactor:
         self.log_data = LOG_DATA
         self.alive = 1
         self.Leakage = 0
-        self.d = 0
+        self.max_d = 0
+        self.real_d = 0
         self.Neutrons_Produced = 0
         self.Fission = 0
         self.nu = 0
@@ -60,6 +61,7 @@ class Reactor:
     def main_neutron_loop(self):
         self.start_time = time.time()
         self.i = -1
+        self.reactor_time = 0  # seconds
         iter_limit = 2 * self.Neutrons_Number + 30000
         while self.i < self.Neutrons_Number - 1:
             self.i += 1
@@ -120,39 +122,20 @@ class Reactor:
         while self.alive == 1:
             # print(self.n_step)
             self.n_step += 1
-            # TODO: calculate passing time
-            self.speed_i = 1.383e4 * np.sqrt(
-                self.Energy * 1e6
-            )  # current neutron speed [m/s]
+            self.speed_i = 1.383e7 * np.sqrt(self.Energy)  # current neutron speed [m/s]
+            # TODO: calculate passing time in reactor
+            delta_t = self.real_d / self.speed_i
+            self.reactor_time += delta_t
             if self.log_data:
                 neutron_log(self)
             self.intertype = 0
             # evaluate macroscopic cross sections
             self.sig = CrossSections(self.Energy, self.region)
-            # the distance neutron goes before interaction
-            self.d = np.round(
+            # the maximum distance neutron goes before interaction
+            self.max_d = np.round(
                 np.abs((1 / self.sig[3]) * np.log(np.random.random())),
                 decimals=self.decimals,
             )
-
-            ##############
-            # Boundary control
-            if (
-                np.abs(self.x[-1]) > 1.0001 * PITCH / 2
-                or np.abs(self.y[-1]) > 1.0001 * PITCH / 2
-            ):
-                if self.verbose:
-                    print("Neutron out of boundary")
-                self.x[-1] = np.clip(
-                    self.x[-1], -(PITCH / 2 - 4 * X_STEP), (PITCH / 2 - 4 * X_STEP)
-                )
-                self.y[-1] = np.clip(
-                    self.y[-1], -(PITCH / 2 - 4 * X_STEP), (PITCH / 2 - 4 * X_STEP)
-                )
-                self.x[-1] = np.round(self.x[-1], decimals=self.decimals)
-                self.y[-1] = np.round(self.y[-1], decimals=self.decimals)
-                raise ValueError("Neutron out of boundary")
-            ##############
 
             # simulate regions
             if self.interaction == 1:
@@ -180,22 +163,22 @@ class Reactor:
         # ------------------------------------------
         df, dmin = d_fuel_surfaces(self)
 
-        if self.d >= dmin:
+        if self.max_d >= dmin:
             # Neutron is leaving the fuel region(0)
             # and entering the cladding region(1)
             if self.verbose:
                 print("fuel -> cladding")
+            self.real_d = dmin + 4 * X_STEP
             self.regionchange = 1
             self.surface = 1
             self.region = 1
-            _d = dmin + 4 * X_STEP
         else:
             # Neutron is interacting at fuel region
             # print("interaction in fuel")
+            self.real_d = self.max_d
             self.interaction = 1
-            _d = self.d
 
-        update_position(self, self.x[-1], self.y[-1], _d, self.theta_i)
+        update_position(self, self.x[-1], self.y[-1], self.real_d, self.theta_i)
 
         return None
 
@@ -212,9 +195,10 @@ class Reactor:
 
         dc, dmin = d_cladding_surfaces(self)
 
-        if self.d >= dmin:
+        if self.max_d >= dmin:
             # Neutron is leaving the cladding region(1)
             self.regionchange = 1
+            self.real_d = dmin + 4 * X_STEP
             if dmin == dc[0] or dmin == dc[1]:
                 if self.verbose:
                     print("cladding -> fuel")
@@ -225,15 +209,14 @@ class Reactor:
                     print("cladding -> moderator")
                 self.region = 2
                 self.surface = 1
-            _d = dmin + 4 * X_STEP
         else:
+            self.real_d = self.max_d
             # Neutron is interacting at cladding region
             if self.verbose:
                 print("interaction in cladding")
             self.interaction = 1
-            _d = self.d
 
-        update_position(self, self.x[-1], self.y[-1], _d, self.theta_i)
+        update_position(self, self.x[-1], self.y[-1], self.real_d, self.theta_i)
 
         return None
 
@@ -248,11 +231,11 @@ class Reactor:
 
         dm, dmin = d_moderator_surfaces(self)
 
-        if self.d >= dmin:
+        if self.max_d >= dmin:
             # Neutron is leaving the moderator region(2)
+            self.real_d = dmin
             self.regionchange = 1
-            _d = dmin
-            update_position(self, self.x[-1], self.y[-1], _d, self.theta_i)
+            update_position(self, self.x[-1], self.y[-1], self.real_d, self.theta_i)
             if self.log_data:
                 neutron_log(self)
 
@@ -269,12 +252,9 @@ class Reactor:
                 )
                 self.boundary = 1
                 self.Leakage += 1
-                # print("appeared from opposite boundary with different direction")
+                # print("appeared from opposite boundary")
                 self.x.append(-self.x[-1] * (1 - 4 * X_STEP))
                 self.y.append(self.y[-1])
-                self.theta_i = self.theta_i + np.pi / 999 * (
-                    2 * np.random.random() - 1
-                )  # new direction
             elif dmin == dm[3] or dmin == dm[5]:
                 if self.verbose:
                     print("leaving from top/bottom boundary")
@@ -283,23 +263,20 @@ class Reactor:
                 )
                 self.boundary = 1
                 self.Leakage += 1
-                # print("appeared at opposite boundary with different direction")
+                # print("appeared at opposite boundary")
                 self.x.append(self.x[-1])
                 self.y.append(-self.y[-1] * (1 - 4 * X_STEP))
-                self.theta_i = self.theta_i + np.pi / 999 * (
-                    2 * np.random.random() - 1
-                )  # new direction
-
         else:
-            _d = self.d
+            self.real_d = self.max_d
             if self.verbose:
                 print("interaction in moderator")
             self.interaction = 1
-            update_position(self, self.x[-1], self.y[-1], _d, self.theta_i)
+            update_position(self, self.x[-1], self.y[-1], self.real_d, self.theta_i)
 
         return None
 
     def interact(self):
+        self.real_d = 0  # neutron interact on the same spot
         self.interaction = 0
         rnd = np.random.random()
         if rnd <= (self.sig[0] / self.sig[3]):
