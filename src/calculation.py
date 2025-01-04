@@ -2,6 +2,7 @@ import sys
 
 sys.path.append("src")
 from src.constants import *
+from src.utils import neutron_log
 
 
 def d_fuel_surfaces(self):
@@ -163,8 +164,79 @@ def update_position(self, x_old: float, y_old: float, d: float, theta_i: float) 
     y_new = np.round(y_new, decimals=self.decimals)
     ########
 
+    ### update position and time
+    self.reactor_time += d / self.speed_i
     self.r_i = np.sqrt(x_new**2 + y_new**2)
     self.x.append(x_new)
     self.y.append(y_new)
+    if self.log_data:
+        neutron_log(self)
 
     return None
+
+
+def periodic_boundary(self, on: str):
+    # print("appeared from opposite boundary")
+    self.alive = np.random.choice([0, 1], p=[self.abs_coeff, (1 - self.abs_coeff)])
+    self.Leakage += 1
+
+    ### update position and time
+    self.reactor_time += 4 * X_STEP / self.speed_i
+    if on == "x":
+        self.x.append(-self.x[-1] * (1 - 4 * X_STEP))
+        self.y.append(self.y[-1])
+    elif on == "y":
+        self.x.append(self.x[-1])
+        self.y.append(-self.y[-1] * (1 - 4 * X_STEP))
+    else:
+        raise NotImplementedError("Dimension not implemented")
+
+    if self.log_data:
+        neutron_log(self)
+
+
+def fission(self):
+    self.intertype = 1  # fission
+    self._color = "r"
+    self.Fission += 1
+    self.alive = 0
+    self.nf = np.random.choice([2, 3])
+    self.Neutrons_Produced += self.nf
+    ######### chain reaction  ########
+    if self.chain:
+        self.Neutrons_Number += self.nf
+        self.theta1 = np.append(self.theta1, 2 * np.pi * np.random.random((self.nf)))
+        self.r1 = np.append(self.r1, self.r_i * np.ones(self.nf))
+        self.Neutrons_Energy = np.append(
+            self.Neutrons_Energy, maxwell.rvs(size=self.nf)
+        )
+    ###################################
+
+
+def capture(self):
+    self.intertype = 2  # capture
+    self._color = "b"
+    self.Capture += 1
+    self.alive = 0
+
+
+def inelastic_scattering(self):
+    self.intertype = 3  # scatter
+    self._color = "y"
+    self.Scattering += 1
+    self.alive = 1
+    # =====================
+    # Neutron Slowing Down
+    # =====================
+    self.ksi = 1 + np.log((self.A - 1) / (self.A + 1)) * (self.A - 1) ** 2 / (
+        2 * self.A
+    )  # Collision Energy Loss Parameter
+    new_E = max(
+        THERMAL_E, self.E[-1] * np.exp(-self.ksi)
+    )  # new energy until thermalization
+    self.E.append(new_E)  # Average Energy of Neutron after collision
+    self.energy_i = self.E[-1]
+    self.theta_i += (
+        np.pi * (1 - np.exp(-self.ksi)) * np.random.choice([-1, 1])
+    )  # new direction
+    self.speed_i = 1.383e7 * np.sqrt(self.energy_i)  # current neutron speed [m/s]

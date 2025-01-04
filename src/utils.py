@@ -12,13 +12,14 @@ def neutron_log(self):
                     {
                         "neutron": self.i,
                         "step": self.n_step,
+                        "time": self.reactor_time,
                         "region": self.region,
                         "x": self.x[-1],
                         "y": self.y[-1],
                         "theta": self.theta_i,
-                        "distance": self.d,
+                        "distance": self.real_d,
                         "speed": self.speed_i,
-                        "energy": self.Energy,
+                        "energy": self.energy_i,
                         "interact_type": self.intertype,
                     }
                 ]
@@ -76,7 +77,7 @@ def plotting(self):
         plt.Rectangle((-PITCH / 2, -PITCH / 2), width=PITCH, height=PITCH, fill=False)
     )
 
-    color_map = plt.get_cmap("viridis")
+    color_map = plt.get_cmap("jet")
     plt.xlim(-1, 1)
     plt.ylim(-1, 1)
     for i in range(plot_log.shape[0] - 1):
@@ -88,6 +89,7 @@ def plotting(self):
                 [plot_log.iloc[i].y, plot_log.iloc[i + 1].y],
                 c=color_map(plot_log.iloc[i].energy),
             )
+
     plt.grid()
     plt.show()
     return None

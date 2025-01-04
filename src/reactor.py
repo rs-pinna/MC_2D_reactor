@@ -10,12 +10,7 @@ import time
 import numpy as np
 from scipy.stats import maxwell
 import pandas as pd
-from src.calculation import (
-    d_fuel_surfaces,
-    d_cladding_surfaces,
-    d_moderator_surfaces,
-    update_position,
-)
+from src.calculation import *
 from src.cross_sect import CrossSections
 from src.utils import output_print, neutron_log, plotting
 from src.constants import *
@@ -65,12 +60,12 @@ class Reactor:
         iter_limit = 2 * self.Neutrons_Number + 30000
         while self.i < self.Neutrons_Number - 1:
             self.i += 1
-            # for i in range(Neutrons_Number):  # Loop for each neutron
             if self.i % 100 == 0:
                 print(
                     f"Neutron {self.i} | {self.i/(time.time() - self.start_time + O_SMALL):.2f} n/s"
                 )
             if self.i > iter_limit:
+                # to avoid infinite loops
                 print("Iter limit reached ", self.i)
                 print("Neutrons projected ", Neutrons_Number)
                 Neutrons_Number = self.i
@@ -80,9 +75,9 @@ class Reactor:
             self.alive = 1  # Neutron life parameter
             self.interaction = 0  # Interaction control parameter
             self.intertype = 0  # Interaction type
-            self.boundary = 0  # Boundary control parameter
-            self.regionchange = 0  # Region change control parameter
-            self.surface = 0  # Surface control parameter
+            # self.boundary = 0  # Boundary control parameter
+            # self.regionchange = 0  # Region change control parameter
+            # self.surface = 0  # Surface control parameter
             self.region = (
                 0  # Region control parameter, [fuel,cladding,moderator]=[0,1,2]
             )
@@ -90,7 +85,10 @@ class Reactor:
             # Initialize neutron location and energy
             self.E = []  # list for neutron energy
             self.E.append(self.Neutrons_Energy[self.i])
-            self.Energy = self.E[-1]
+            self.energy_i = self.E[-1]
+            self.speed_i = 1.383e7 * np.sqrt(
+                self.energy_i
+            )  # current neutron speed [m/s]
             self.r_i = self.r1[self.i]
             self.theta_i = self.theta1[self.i]
 
@@ -104,16 +102,18 @@ class Reactor:
                 self.r_i * np.sin(self.theta_i)
             )  # Initial y coordinate of radial neutron location
 
+            ###########
             self.neutron_life()  # launch neutron life simulator
-
-            if self.log_data:
-                neutron_log(self)
-            ################
+            ###########
 
         self.end_time = time.time()
         output_print(self)
         if self.log_data:
-            self.output_log.to_csv("output_log.csv", float_format="%.5f", index=False)
+            neutron_log(self)
+            self.output_log.drop_duplicates(inplace=True)
+            self.output_log.to_csv(
+                "data/output_log.csv", float_format="%.6e", index=False
+            )
             plotting(self)
 
     def neutron_life(self):
@@ -122,21 +122,14 @@ class Reactor:
         while self.alive == 1:
             # print(self.n_step)
             self.n_step += 1
-            self.speed_i = 1.383e7 * np.sqrt(self.Energy)  # current neutron speed [m/s]
-            # TODO: calculate passing time in reactor
-            delta_t = self.real_d / self.speed_i
-            self.reactor_time += delta_t
-            if self.log_data:
-                neutron_log(self)
             self.intertype = 0
             # evaluate macroscopic cross sections
-            self.sig = CrossSections(self.Energy, self.region)
+            self.sig = CrossSections(self.energy_i, self.region)
             # the maximum distance neutron goes before interaction
             self.max_d = np.round(
                 np.abs((1 / self.sig[3]) * np.log(np.random.random())),
                 decimals=self.decimals,
             )
-
             # simulate regions
             if self.interaction == 1:
                 self.interact()
@@ -169,8 +162,7 @@ class Reactor:
             if self.verbose:
                 print("fuel -> cladding")
             self.real_d = dmin + 4 * X_STEP
-            self.regionchange = 1
-            self.surface = 1
+            self.intertype = 4
             self.region = 1
         else:
             # Neutron is interacting at fuel region
@@ -197,18 +189,16 @@ class Reactor:
 
         if self.max_d >= dmin:
             # Neutron is leaving the cladding region(1)
-            self.regionchange = 1
+            self.intertype = 4
             self.real_d = dmin + 4 * X_STEP
             if dmin == dc[0] or dmin == dc[1]:
                 if self.verbose:
                     print("cladding -> fuel")
                 self.region = 0
-                self.surface = 1
             elif dmin == dc[2] or dmin == dc[3]:
                 if self.verbose:
                     print("cladding -> moderator")
                 self.region = 2
-                self.surface = 1
         else:
             self.real_d = self.max_d
             # Neutron is interacting at cladding region
@@ -234,10 +224,8 @@ class Reactor:
         if self.max_d >= dmin:
             # Neutron is leaving the moderator region(2)
             self.real_d = dmin
-            self.regionchange = 1
+            self.intertype = 4
             update_position(self, self.x[-1], self.y[-1], self.real_d, self.theta_i)
-            if self.log_data:
-                neutron_log(self)
 
             if dmin == dm[0] or dmin == dm[1]:
                 if self.verbose:
@@ -247,25 +235,12 @@ class Reactor:
             elif dmin == dm[2] or dmin == dm[4]:
                 if self.verbose:
                     print("leaving from left/right boundary")
-                self.alive = np.random.choice(
-                    [0, 1], p=[self.abs_coeff, (1 - self.abs_coeff)]
-                )
-                self.boundary = 1
-                self.Leakage += 1
-                # print("appeared from opposite boundary")
-                self.x.append(-self.x[-1] * (1 - 4 * X_STEP))
-                self.y.append(self.y[-1])
+                periodic_boundary(self, on="x")
+
             elif dmin == dm[3] or dmin == dm[5]:
                 if self.verbose:
                     print("leaving from top/bottom boundary")
-                self.alive = np.random.choice(
-                    [0, 1], p=[self.abs_coeff, (1 - self.abs_coeff)]
-                )
-                self.boundary = 1
-                self.Leakage += 1
-                # print("appeared at opposite boundary")
-                self.x.append(self.x[-1])
-                self.y.append(-self.y[-1] * (1 - 4 * X_STEP))
+                periodic_boundary(self, on="y")
         else:
             self.real_d = self.max_d
             if self.verbose:
@@ -279,48 +254,17 @@ class Reactor:
         self.real_d = 0  # neutron interact on the same spot
         self.interaction = 0
         rnd = np.random.random()
+        self.reactor_time += O_SMALL
         if rnd <= (self.sig[0] / self.sig[3]):
-            self.intertype = 1  # fission
-            self._color = "r"
-            self.Fission += 1
-            self.alive = 0
-            self.nf = np.random.choice([2, 3])
-            self.Neutrons_Produced += self.nf
-            ######### chain reaction  ########
-            if self.chain:
-                self.Neutrons_Number += self.nf
-                self.theta1 = np.append(
-                    self.theta1, 2 * np.pi * np.random.random((self.nf))
-                )
-                self.r1 = np.append(self.r1, self.r_i * np.ones(self.nf))
-                self.Neutrons_Energy = np.append(
-                    self.Neutrons_Energy, maxwell.rvs(size=self.nf)
-                )
-            ###################################
-
+            fission(self)
         elif (self.sig[0] / self.sig[3]) < rnd and rnd <= (
             (self.sig[0] + self.sig[1]) / self.sig[3]
         ):
-            self.intertype = 2  # capture
-            self._color = "b"
-            self.Capture += 1
-            self.alive = 0
+            capture(self)
         else:
-            self.intertype = 3  # scatter
-            self._color = "y"
-            self.Scattering += 1
-            self.alive = 1
-            # =====================
-            # Neutron Slowing Down
-            # =====================
-            self.ksi = 1 + np.log((self.A - 1) / (self.A + 1)) * (self.A - 1) ** 2 / (
-                2 * self.A
-            )  # Collision Energy Loss Parameter
-            new_E = max(
-                THERMAL_E, self.E[-1] * np.exp(-self.ksi)
-            )  # new energy until thermalization
-            self.E.append(new_E)  # Average Energy of Neutron after collision
-            self.Energy = self.E[-1]
-            self.theta_i = 2 * np.pi * np.random.random()  # new direction
+            inelastic_scattering(self)
+        #
+        if self.log_data:
+            neutron_log(self)
 
         return None

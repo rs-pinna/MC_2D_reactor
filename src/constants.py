@@ -6,7 +6,7 @@ import numpy as np
 ABS_COEFF = 0.0
 CHAIN = False
 VERBOSE = False
-LOG_DATA = False
+LOG_DATA = True  # wil notably slow down the code
 
 # =========================================================#
 # Limits #
@@ -15,7 +15,7 @@ LOG_DATA = False
 X_STEP = 1e-6
 O_BIG = 1e10
 O_SMALL = 1e-10
-THERMAL_E = 3e-8  # MeV
+THERMAL_E = 3e-8  # energy of thermalization [MeV]
 
 # =========================================================#
 # Materials #
