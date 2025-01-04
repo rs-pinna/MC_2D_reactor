@@ -1,5 +1,6 @@
 from src.constants import *
 import pandas as pd
+import matplotlib.pyplot as plt
 
 
 def neutron_log(self):
@@ -58,3 +59,34 @@ def output_print(self):
     print(f"Number of Neutrons Leaked from System....= {self.Leakage}")
     print(f"Number of Neutrons Leaked into System....= {Leakage_in:.0f}")
     print(f"Effective Multiplication Factor(keff)....= {keff:.6f}")
+
+
+def plotting(self):
+    plt.figure(figsize=(10, 10))
+
+    # remove from the dataframe self.output_log the rows that have x or y equel to the precedding row
+    plot_log = self.output_log.copy()
+    plot_log.drop_duplicates(subset=["x", "y"], inplace=True)
+
+    plt.gcf().gca().add_artist(plt.Circle((0, 0), R_FUEL, fill=False))
+    plt.gcf().gca().add_artist(plt.Circle((0, 0), R_CLAD_IN, fill=False))
+    plt.gcf().gca().add_artist(plt.Circle((0, 0), R_CLAD_OUT, fill=False))
+    plt.gcf().gca().add_artist(
+        plt.Rectangle((-PITCH / 2, -PITCH / 2), width=PITCH, height=PITCH, fill=False)
+    )
+
+    color_map = plt.get_cmap("viridis")
+    plt.xlim(-1, 1)
+    plt.ylim(-1, 1)
+    for i in range(plot_log.shape[0] - 1):
+        if (plot_log.iloc[i].x != plot_log.iloc[i + 1].x) and (
+            plot_log.iloc[i].y != plot_log.iloc[i + 1].y
+        ):
+            plt.plot(
+                [plot_log.iloc[i].x, plot_log.iloc[i + 1].x],
+                [plot_log.iloc[i].y, plot_log.iloc[i + 1].y],
+                c=color_map(plot_log.iloc[i].energy),
+            )
+    plt.grid()
+    plt.show()
+    return None

@@ -10,7 +10,6 @@ import time
 import numpy as np
 import matplotlib.pyplot as plt
 from scipy.stats import maxwell
-from scipy.interpolate import interp1d
 import pandas as pd
 from src.cross_sect import CrossSections
 from src.constants import *
@@ -139,12 +138,12 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                             {
                                 "neutron": i,
                                 "step": n_step,
-                                "energy": Energy,
-                                "speed": speed,
+                                "region": region,
                                 "x": x[-1],
                                 "y": y[-1],
                                 "theta": theta,
-                                "region": region,
+                                "speed": speed,
+                                "energy": Energy,
                                 "interaction": interaction,
                                 "interact_type": intertype,
                             }
@@ -209,9 +208,9 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                     # and entering the cladding region(1)
 
                     # print("fuel -> cladding")
-                    FuelSurfNeuNum[CalcGroup(Energy)] = (
-                        FuelSurfNeuNum[CalcGroup(Energy)] + 1
-                    )
+                    # FuelSurfNeuNum[CalcGroup(Energy)] = (
+                    #    FuelSurfNeuNum[CalcGroup(Energy)] + 1
+                    # )
                     regionchange = 1
                     surface = 1
                     region = 1
@@ -296,9 +295,9 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
                 # print(dmin)
                 if d >= dmin:
                     # Neutron is leaving the cladding region(1)
-                    CladSurfNeuNum[CalcGroup(Energy)] = (
-                        CladSurfNeuNum[CalcGroup(Energy)] + 1
-                    )
+                    # CladSurfNeuNum[CalcGroup(Energy)] = (
+                    #    CladSurfNeuNum[CalcGroup(Energy)] + 1
+                    # )
                     regionchange = 1
                     if dmin == dc1 or dmin == dc2:
                         # print("cladding -> fuel")
@@ -525,13 +524,14 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
         plt.ylim(-1, 1)
 
         # Neutron Flux Spectrum
+        """
+        plt.figure()
         A = np.pi * R_FUEL**2
         c = Neutrons_Number * 10  # scaling factor
         x1 = ENERGY_GROUPS
         y1 = np.array(FuelSurfNeuNum) / np.array(A * c)
         x2 = np.linspace(0, 30, 500)
         y2 = 0.453 * np.sinh((2.29 * x2) ** 0.5) * np.exp(-x2 * 1.036)
-        plt.figure()
         # plt.plot(x1, y1, x2, y2)
         plt.xlabel("Energy (MeV)")
         plt.ylabel("Flux (n/cm2/s)")
@@ -539,6 +539,7 @@ def MC_2D_reactor(Neutrons_Number: int) -> None:
         plt.plot(x2, y2, "-r", label="Watt")
         plt.legend(loc="upper right")
         plt.show()
+        """
     # =========================================================#
     # Results #
     # =========================================================#
