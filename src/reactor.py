@@ -30,12 +30,12 @@ class Reactor:
         self.Leakage = 0
         self.max_d = 0
         self.real_d = 0
-        self.Neutrons_Produced = 0
+        self.Neutrons_Produced = 1
         self.Fission = 0
         self.Capture = 0
         self.Scattering = 0
         self.region = 0
-        self.output_log = pd.DataFrame()
+        self.output_log = []
         self.decimals = int(-np.log10(X_STEP))
         self.active_pop = 1
 
@@ -56,11 +56,28 @@ class Reactor:
                 print("Neutrons projected ", self.Neutrons_Number)
                 self.Neutrons_Number = self.i
                 break
-            #
-            self.active_pop *= 0.8
-            if self.active_pop <= 0 and CHAIN:
+
+            # update of the active population by multiplication factor
+            self.keff = (
+                self.Neutrons_Produced + (1 - self.abs_coeff) * self.Leakage
+            ) / (self.Capture + self.Fission + self.Leakage + O_SMALL)
+            self.active_pop *= self.keff
+            if self.active_pop <= 1 and CHAIN:
                 print("Active population null")
                 break
+
+            # probability of fission and power output
+            self.fission_prob = self.Fission / (
+                self.Capture + self.Fission + self.Leakage * self.abs_coeff + O_SMALL
+            )
+            self.energy_output = self.active_pop * self.fission_prob * URAN_FISSION_E
+            self.delta_t = self.reactor_time / (
+                self.i + 1
+            )  # avg delta t between generations
+            self.power_output = self.energy_output / (self.delta_t + O_SMALL)
+
+            # power control
+            pid_control(self)
 
             #### Initialize neutron parameters
             self.alive = 1  # Neutron life parameter
@@ -87,14 +104,7 @@ class Reactor:
             ###########
 
         self.end_time = time.time()
-        output_print(self)
-        if self.log_data:
-            neutron_log(self)
-            self.output_log.drop_duplicates(inplace=True)
-            self.output_log.to_csv(
-                "data/output_log.csv", float_format="%.6e", index=False
-            )
-            plotting(self)
+        output_data(self)
 
     def neutron_life(self):
         self.n_step = -1

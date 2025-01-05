@@ -198,7 +198,6 @@ def fission(self):
     self.alive = 0
     self.nf = np.random.choice([2, 3])
     self.Neutrons_Produced += self.nf
-    self.active_pop *= self.nf  # active neutron population
     ######### chain reaction  ########
     if self.chain:
         self.Neutrons_Number += self.nf
@@ -231,3 +230,21 @@ def inelastic_scattering(self):
         np.pi * (1 - np.exp(-self.ksi)) * np.random.choice([-1, 1])
     )  # new direction
     self.speed_i = 1.383e7 * np.sqrt(self.energy_i)  # current neutron speed [m/s]
+
+
+def pid_control(self) -> None:
+    # if self.power_output > 1.1 * TARGET_PWR:
+    #    self.abs_coeff *= 1.05
+    # elif self.power_output < 0.9 * TARGET_PWR:
+    #    self.abs_coeff *= 0.95
+
+    prop_k = PROP_K
+    int_k = INT_K
+
+    error = self.power_output / TARGET_PWR - 1
+    p = 1 + prop_k * error
+    i = int_k * error
+    self.abs_coeff *= p
+    self.abs_coeff += i
+
+    self.abs_coeff = np.clip(self.abs_coeff, 0, 1)

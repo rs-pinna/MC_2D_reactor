@@ -12,5 +12,5 @@ from src.reactor import Reactor
 if __name__ == "__main__":
     # MC_2D_reactor(1000)
 
-    reaction = Reactor(100)
+    reaction = Reactor(1000)
     reaction.main_neutron_loop()

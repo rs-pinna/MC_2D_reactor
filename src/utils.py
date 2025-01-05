@@ -3,31 +3,56 @@ import pandas as pd
 import matplotlib.pyplot as plt
 
 
-def neutron_log(self):
-    self.output_log = pd.concat(
-        [
+def output_data(self):
+    output_print(self)
+    if self.log_data:
+        neutron_log(self)
+        self.output_log = pd.DataFrame(
             self.output_log,
-            pd.DataFrame(
-                [
-                    {
-                        "neutron": self.i,
-                        "step": self.n_step,
-                        "time": self.reactor_time,
-                        "region": self.region,
-                        "x": self.x_i,
-                        "y": self.y_i,
-                        "theta": self.theta_i,
-                        "distance": self.real_d,
-                        "speed": self.speed_i,
-                        "energy": self.energy_i,
-                        "interact_type": self.intertype,
-                        "active_population": self.active_pop,
-                    }
-                ]
-            ),
-        ],
-        ignore_index=True,
-    )
+            columns=[
+                "generation",
+                "step",
+                "time",
+                "region",
+                "x",
+                "y",
+                "theta",
+                "real_d",
+                "speed",
+                "energy",
+                "intertype",
+                "active_pop",
+                "power_output",
+                "abs_coeff",
+            ],
+        )
+        self.output_log.drop_duplicates(inplace=True)
+        self.output_log.to_csv("data/output_log.csv", float_format="%.6e", index=False)
+        plotting(self)
+
+
+def neutron_log(self):
+
+    # append data to list output_log
+    values = [
+        self.i,
+        self.n_step,
+        self.reactor_time,
+        self.region,
+        self.x_i,
+        self.y_i,
+        self.theta_i,
+        self.real_d,
+        self.speed_i,
+        self.energy_i,
+        self.intertype,
+        self.active_pop,
+        self.power_output,
+        self.abs_coeff,
+    ]
+
+    self.output_log.append(values)
+
     return None
 
 
@@ -41,17 +66,16 @@ def output_print(self):
         1 - self.abs_coeff
     ) * self.Leakage  # Leakage  # neutrons leaked into the system
     nu = self.Neutrons_Produced / (self.Fission + O_SMALL)
-    keff = (self.Neutrons_Produced + Leakage_in) / (Neutrons_Lost + O_SMALL)
     Interactions = self.Scattering + Absorption
     tot_fission_energy = self.Fission * URAN_FISSION_E
     power = tot_fission_energy / self.reactor_time
-    losing_factor = (self.Capture + self.Leakage - Leakage_in) / (
-        self.Neutrons_Produced
+    losing_factor = (self.Capture + self.Fission + self.Leakage * self.abs_coeff) / (
+        self.Neutrons_Produced + Leakage_in
     )
 
     print(
-        "Number of Neutrons.......................= ", self.Neutrons_Number
-    )  # Number of initial neutrons
+        "Number of stories.......................= ", self.Neutrons_Number
+    )  # Number of simulated generations
     print(
         f"Calculation speed.(neutrons/s)...........= {self.Neutrons_Number/(self.end_time - self.start_time + O_SMALL):.1f}"
     )
@@ -70,8 +94,8 @@ def output_print(self):
     print(f"Number of Neutrons Produced by Fission...= {self.Neutrons_Produced}")
     print(f"Number of Neutrons Leaked from System....= {self.Leakage}")
     print(f"Number of Neutrons Leaked into System....= {Leakage_in:.0f}")
-    print(f"Effective Multiplication Factor(keff)....= {keff:.6f}")
-    print(f"Avg losing factor........................= {losing_factor:.3f}")
+    print(f"Effective Multiplication Factor(keff)....= {self.keff:.6f}")
+    print(f"Avg fission probability..................= {self.fission_prob:.3f}")
 
 
 def plotting(self):
@@ -105,10 +129,10 @@ def plotting(self):
     plt.show()
 
     plt.figure()
-    plt.plot(self.output_log["time"], self.output_log["active_population"])
-    # plt.yscale("log")
+    plt.plot(self.output_log["time"], self.output_log["power_output"])
+    plt.yscale("log")
     plt.xlabel("Time [s]")
-    plt.ylabel("Active Neutron Population")
+    plt.ylabel("Power flux [W/m^2]")
     plt.grid()
     plt.show()
     return None

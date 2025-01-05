@@ -3,11 +3,13 @@ import numpy as np
 # =========================================================#
 # Config #
 # =========================================================#
-ABS_COEFF = 0.02
-CHAIN = False
+ABS_COEFF = 0.04  # boundary absorption coefficient (alias control rod position)
+CHAIN = False  # activate the chain reaction (the loop may never finish)
 VERBOSE = False
-LOG_DATA = True  # will notably slow down the code
-
+LOG_DATA = True  # can slow down the code
+TARGET_PWR = 1e3
+PROP_K = 1e-2  # pid coefficient
+INT_K = 1e-2   # pid coefficient
 # =========================================================#
 # Limits #
 # =========================================================#
@@ -15,7 +17,7 @@ LOG_DATA = True  # will notably slow down the code
 X_STEP = 1e-6
 O_BIG = 1e10
 O_SMALL = 1e-10
-THERMAL_E = 3e-8  # energy of thermalization [MeV]
+THERMAL_E = 2.5e-8  # energy of thermalization [MeV]
 
 # =========================================================#
 # Materials #
