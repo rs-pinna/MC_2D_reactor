@@ -11,7 +11,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 from scipy.stats import maxwell
 import pandas as pd
-from src.cross_sect import CrossSections
+from calculation import CrossSections
 from src.constants import *
 
 np.random.seed()

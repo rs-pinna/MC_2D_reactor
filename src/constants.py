@@ -1,7 +1,7 @@
 import numpy as np
 
 # =========================================================#
-# Config #
+# User Config #
 # =========================================================#
 ABS_COEFF = 0.04  # boundary absorption coefficient (alias control rod position)
 CHAIN = False  # activate the chain reaction (the loop may never finish)
@@ -9,7 +9,8 @@ VERBOSE = False
 LOG_DATA = True  # can slow down the code
 TARGET_PWR = 1e3
 PROP_K = 1e-2  # pid coefficient
-INT_K = 1e-2   # pid coefficient
+INT_K = 1e-2  # pid coefficient
+
 # =========================================================#
 # Limits #
 # =========================================================#
@@ -35,11 +36,11 @@ WATER_RHO = 1  # g/cc
 # =========================================================#
 # Geometry #
 # =========================================================#
-R_FUEL = 0.1  # Fuel radius
-R_CLAD_IN = 0.1  # Cladding inner radius
-R_CLAD_OUT = 0.15  # Cladding outer radius
-T_CLAD = R_CLAD_OUT - R_CLAD_IN  # Cladding thickness
-PITCH = 2  # Cell side length
+R_FUEL = 0.1  # Fuel radius [m]
+R_CLAD_IN = 0.1  # Cladding inner radius [m]
+R_CLAD_OUT = 0.15  # Cladding outer radius [m]
+T_CLAD = R_CLAD_OUT - R_CLAD_IN  # Cladding thickness [m]
+PITCH = 2  # Cell side length [m]
 
 # =========================================================#
 # Neutron energy groups #

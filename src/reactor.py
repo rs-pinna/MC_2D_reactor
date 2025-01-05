@@ -1,4 +1,3 @@
-# add folder source to path
 import sys
 
 sys.path.append("src")
@@ -7,7 +6,6 @@ import time
 import numpy as np
 from scipy.stats import maxwell
 from src.calculation import *
-from src.cross_sect import CrossSections
 from src.utils import *
 from src.constants import *
 
@@ -15,13 +13,14 @@ np.random.seed()
 
 
 class Reactor:
-    """Class Overview
-    The Reactor class simulates the behavior of a nuclear reactor, 
-    specifically the transport of neutrons within the reactor. 
-    It uses a Monte Carlo method to track the interactions of neutrons 
+    """
+    Class Overview
+    The Reactor class simulates the behavior of a nuclear reactor,
+    specifically the transport of neutrons within the reactor.
+    It uses a Monte Carlo method to track the interactions of neutrons
     with the reactor's materials.
-    - init: Initializes the reactor with a specified number of neutrons 
-    and sets various parameters, such as the chain reaction flag, absorption 
+    - init: Initializes the reactor with a specified number of neutrons
+    and sets various parameters, such as the chain reaction flag, absorption
     coefficient, and verbosity level.
     - main_neutron_loop: Simulates the neutron transport process, iterating over
     the specified number of neutrons and updating the reactor's state at each step.
@@ -29,9 +28,10 @@ class Reactor:
     with the reactor's materials and updating its position and energy.
     fuel, cladding, moderator: These methods simulate the behavior of the neutron
     within each of the reactor's regions (fuel, cladding, and moderator, respectively).
-    - interact: Simulates the interaction of the neutron with the reactor's materials, 
+    - interact: Simulates the interaction of the neutron with the reactor's materials,
     including fission, capture, and inelastic scattering.
     """
+
     def __init__(self, Neutrons_Number: int) -> None:
         self.Neutrons_Number = Neutrons_Number
         self.chain = CHAIN
@@ -119,7 +119,9 @@ class Reactor:
             self.delta_t = self.reactor_time / (
                 self.i + 1
             )  # avg delta t between generations
-            self.power_output = self.energy_output / (self.delta_t + O_SMALL)
+            self.power_output = (
+                self.energy_output / (self.delta_t + O_SMALL) / PITCH**2
+            )  # power flux of the current generation
 
             # power control
             pid_control(self)

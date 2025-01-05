@@ -3,6 +3,32 @@ import sys
 sys.path.append("src")
 from src.constants import *
 from src.utils import neutron_log
+import numpy as np
+
+
+def CrossSections(Energy: float, region: int) -> list:
+    """
+    Calculates the macroscopic cross sections for a given energy and region.
+
+    Parameters
+    ----------
+    Energy : float
+        The energy of the neutron in MeV.
+    region : int
+        The region of the reactor.
+
+    Returns
+    -------
+    list
+        A list containing the macroscopic cross sections for fission, capture, scattering, and total.
+    """
+    sig_f = np.interp(Energy, ENERGY_GROUPS, SIGMA_F[:, region])
+    sig_c = np.interp(Energy, ENERGY_GROUPS, SIGMA_C[:, region])
+    sig_s = np.interp(Energy, ENERGY_GROUPS, SIGMA_S[:, region])
+    sig_t = sig_f + sig_c + sig_s
+    sig = [sig_f, sig_c, sig_s, sig_t]
+
+    return sig
 
 
 def d_fuel_surfaces(self: object) -> list:
