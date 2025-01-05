@@ -5,7 +5,38 @@ from src.constants import *
 from src.utils import neutron_log
 
 
-def d_fuel_surfaces(self):
+def d_fuel_surfaces(self: object) -> list:
+    """
+    Calculate the distances to the fuel surface from a point (x, y) with direction angle theta.
+
+    Parameters
+    ----------
+    self : object
+        Object containing the neutron's parameters
+
+    Returns
+    -------
+    df : list
+        Distances to the fuel surface
+    dmin : float
+        Minimum distance to the fuel surface
+
+    Notes
+    -----
+    The grazing control is implemented to avoid singularities in the calculation of the distance
+    to the fuel surface. If the neutron is too close to the fuel surface, it is moved slightly away
+    from the surface to avoid the singularity. The distance to the fuel surface is then calculated
+    taking into account this correction.
+
+    The function returns a list of distances to the fuel surface and the minimum distance to the
+    fuel surface.
+
+    Raises
+    ------
+    ValueError
+        If the neutron is outside the fuel region, or if the calculation of the distance to the
+        fuel surface fails.
+    """
 
     #############
     # Grazing control
@@ -44,11 +75,31 @@ def d_fuel_surfaces(self):
     return df, dmin
 
 
-def d_cladding_surfaces(self):
+def d_cladding_surfaces(self: object) -> list:
     """
-    Calculate the distances to the inner and outer cladding surfaces
-    from a point (x, y) with direction angle theta.
+    Calculates the distances to the inner and outer cladding surfaces
+    from the current neutron position (self.x_i, self.y_i) and direction
+    angle (self.theta_i).
+
+    The function first ensures that the neutron is not grazing the cladding
+    surfaces, adjusting its position if necessary. It then calculates the
+    roots of the quadratic equations representing intersections with the
+    inner and outer cladding surfaces. The distances are computed for both
+    intersections and returned along with the minimum valid distance.
+
+    Returns:
+        dc (list): A list containing the computed distances to the inner
+                   and outer cladding surfaces. Indices 0 and 1 correspond
+                   to the inner cladding, and indices 2 and 3 correspond
+                   to the outer cladding.
+        dmin (float): The minimum valid positive distance to a cladding
+                      surface.
+
+    Raises:
+        ValueError: If delta_out is negative or if the minimum distance
+                    exceeds the maximum allowable distance.
     """
+
     #######
     # Grazing control
     r_i = np.sqrt(self.x_i**2 + self.y_i**2)
@@ -102,10 +153,28 @@ def d_cladding_surfaces(self):
     return dc, dmin
 
 
-def d_moderator_surfaces(self):
-    # Check distance for nearest surface
-    # ------------------------------------------
+def d_moderator_surfaces(self: object) -> list:
+    """
+    Calculates the distances to the boundaries of the moderator region
+    from the current neutron position (self.x_i, self.y_i) and direction
+    angle (self.theta_i).
 
+    The function includes a grazing control mechanism to ensure the neutron
+    is not too close to the outer cladding surface. It adjusts the neutron's
+    position if necessary and calculates the distances to potential intersection
+    points with the moderator boundaries and outer cladding surface.
+
+    Returns:
+        dm (list): A list containing the computed distances to various
+                   boundaries. Indices 0 and 1 correspond to the outer cladding
+                   surface, while indices 2 to 5 correspond to the right, top,
+                   left, and bottom boundaries, respectively.
+        dmin (float): The minimum valid positive distance to a boundary.
+
+    Raises:
+        ValueError: If the minimum distance exceeds the maximum allowable
+                    distance.
+    """
     #######
     # Grazing control
     r_i = np.sqrt(self.x_i**2 + self.y_i**2)
@@ -152,6 +221,25 @@ def d_moderator_surfaces(self):
 
 
 def update_position(self, x_old: float, y_old: float, d: float, theta_i: float) -> None:
+    """
+    Updates the neutron's position and time based on a given distance and direction angle.
+
+    Parameters
+    ----------
+    x_old : float
+        The neutron's old x-coordinate.
+    y_old : float
+        The neutron's old y-coordinate.
+    d : float
+        The distance to move the neutron.
+    theta_i : float
+        The direction angle of the neutron's movement.
+
+    Notes
+    -----
+    The function includes a boundary check to ensure the neutron is not moved outside the
+    reactor's boundaries. It also logs the neutron's movement if self.log_data is True.
+    """
     x_new = np.round(x_old + d * np.cos(theta_i), decimals=self.decimals)
     y_new = np.round(y_old + d * np.sin(theta_i), decimals=self.decimals)
 
@@ -173,8 +261,28 @@ def update_position(self, x_old: float, y_old: float, d: float, theta_i: float) 
     return None
 
 
-def periodic_boundary(self, on: str):
-    # print("appeared from opposite boundary")
+def periodic_boundary(self: object, on: str) -> None:
+    """
+    Handles neutron boundary crossing in a periodic manner.
+
+    Parameters
+    ----------
+    on : str
+        The axis along which the neutron has crossed the boundary ('x' or 'y').
+
+    Notes
+    -----
+    The function randomly determines if a neutron is absorbed based on the absorption
+    coefficient. If not absorbed, the neutron's position is updated to reflect its
+    reappearance on the opposite boundary. The function also updates the reactor time
+    and logs the neutron's data if logging is enabled.
+
+    Raises
+    ------
+    NotImplementedError
+        If the specified boundary axis is not 'x' or 'y'.
+    """
+
     self.alive = np.random.choice([0, 1], p=[self.abs_coeff, (1 - self.abs_coeff)])
     self.Leakage += 1
 
@@ -191,7 +299,20 @@ def periodic_boundary(self, on: str):
         neutron_log(self)
 
 
-def fission(self):
+def fission(self: object) -> None:
+    """
+    Handles the fission interaction of a neutron.
+
+    Notes
+    -----
+    This function updates the interaction type to fission, sets the neutron as dead,
+    increments the fission count, and determines the number of neutrons produced in
+    the fission event. If chain reactions are enabled, it also adjusts the total
+    number of neutrons accordingly.
+
+    The function sets the color to red to represent fission events.
+    """
+
     self.intertype = 1  # fission
     self._color = "r"
     self.Fission += 1
@@ -204,14 +325,37 @@ def fission(self):
     ###################################
 
 
-def capture(self):
+def capture(self: object) -> None:
+    """
+    Handles the capture interaction of a neutron.
+
+    Notes
+    -----
+    This function updates the interaction type to capture, sets the neutron as dead,
+    and increments the capture count.
+
+    The function sets the color to blue to represent capture events.
+    """
     self.intertype = 2  # capture
     self._color = "b"
     self.Capture += 1
     self.alive = 0
 
 
-def inelastic_scattering(self):
+def inelastic_scattering(self: object) -> None:
+    """
+    Handles the inelastic scattering interaction of a neutron.
+
+    Notes
+    -----
+    This function updates the interaction type to inelastic scattering, sets
+    the neutron as alive, and increments the scattering count. It calculates
+    the collision energy loss parameter and updates the neutron's energy,
+    direction, and speed. The energy is reduced until thermalization.
+
+    The function sets the color to yellow to represent inelastic scattering events.
+    """
+
     self.intertype = 3  # scatter
     self._color = "y"
     self.Scattering += 1
@@ -232,18 +376,28 @@ def inelastic_scattering(self):
     self.speed_i = 1.383e7 * np.sqrt(self.energy_i)  # current neutron speed [m/s]
 
 
-def pid_control(self) -> None:
-    # if self.power_output > 1.1 * TARGET_PWR:
-    #    self.abs_coeff *= 1.05
-    # elif self.power_output < 0.9 * TARGET_PWR:
-    #    self.abs_coeff *= 0.95
+def pid_control(self: object) -> None:
+    """
+    PID control algorithm to adjust the absorption coefficient.
 
-    prop_k = PROP_K
-    int_k = INT_K
+    Parameters
+    ----------
+    None
+
+    Notes
+    -----
+    The function calculates the error between the current power output and the target power.
+    The error is then used to calculate the proportional and integral terms of the PID
+    controller. The absorption coefficient is updated by multiplying it with the proportional
+    term and adding the integral term. The updated absorption coefficient is then clipped to
+    the range [0, 1].
+
+    The PID controller coefficients are set to the constants PROP_K and INT_K.
+    """
 
     error = self.power_output / TARGET_PWR - 1
-    p = 1 + prop_k * error
-    i = int_k * error
+    p = 1 + PROP_K * error
+    i = INT_K * error
     self.abs_coeff *= p
     self.abs_coeff += i
 

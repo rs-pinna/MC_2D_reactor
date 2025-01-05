@@ -3,7 +3,25 @@ import pandas as pd
 import matplotlib.pyplot as plt
 
 
-def output_data(self):
+def output_data(self: object) -> None:
+    """
+    Processes and logs neutron transport data.
+
+    This function prints output data and, if logging is enabled, logs the
+    current state of the neutron transport simulation. It stores the data
+    in a DataFrame, removes duplicates, and exports the log to a CSV file.
+
+    Parameters
+    ----------
+    self : object
+        The instance of the class containing attributes related to the
+        neutron transport simulation.
+
+    Returns
+    -------
+    None
+    """
+
     output_print(self)
     if self.log_data:
         neutron_log(self)
@@ -31,9 +49,30 @@ def output_data(self):
         plotting(self)
 
 
-def neutron_log(self):
+def neutron_log(self: object) -> None:
 
     # append data to list output_log
+    """
+    Logs the current state of the neutron transport simulation.
+
+    This method records the current attributes of the neutron transport
+    simulation into the `output_log` list. These attributes include the
+    generation index, step count, reactor time, region, neutron position
+    (x, y), direction angle, real distance traveled, speed, energy,
+    interaction type, active population, power output, and absorption
+    coefficient.
+
+    Parameters
+    ----------
+    self : object
+        The instance of the class containing attributes related to the
+        neutron transport simulation.
+
+    Returns
+    -------
+    None
+    """
+
     values = [
         self.i,
         self.n_step,
@@ -56,22 +95,35 @@ def neutron_log(self):
     return None
 
 
-def output_print(self):
-    # =========================================================#
-    # Results #
-    # =========================================================#
+def output_print(self: object) -> None:
+    """
+    Prints the results of the neutron transport simulation.
+
+    This function prints the results of the neutron transport simulation to
+    the console. It calculates and displays the number of simulated
+    generations, calculation speed, reactor time, average neutron duration,
+    number of interactions, scattering events, absorption events, capture
+    events, fission events, average nu, number of neutrons produced by fission,
+    number of neutrons leaked from the system, number of neutrons leaked into
+    the system, effective multiplication factor, and average fission
+    probability.
+
+    Parameters
+    ----------
+    self : object
+        The instance of the class containing attributes related to the
+        neutron transport simulation.
+
+    Returns
+    -------
+    None
+    """
     Absorption = self.Fission + self.Capture
-    Neutrons_Lost = Absorption + self.Leakage
     Leakage_in = (
         1 - self.abs_coeff
     ) * self.Leakage  # Leakage  # neutrons leaked into the system
     nu = self.Neutrons_Produced / (self.Fission + O_SMALL)
     Interactions = self.Scattering + Absorption
-    tot_fission_energy = self.Fission * URAN_FISSION_E
-    power = tot_fission_energy / self.reactor_time
-    losing_factor = (self.Capture + self.Fission + self.Leakage * self.abs_coeff) / (
-        self.Neutrons_Produced + Leakage_in
-    )
 
     print(
         "Number of stories.......................= ", self.Neutrons_Number
@@ -98,10 +150,27 @@ def output_print(self):
     print(f"Avg fission probability..................= {self.fission_prob:.3f}")
 
 
-def plotting(self):
-    plt.figure(figsize=(10, 10))
+def plotting(self: object) -> None:
+    """
+    Plot the neutron trajectories and the power output of the reactor.
 
-    # remove from the dataframe self.output_log the rows that have x or y equel to the precedding row
+    Parameters
+    ----------
+    None
+
+    Returns
+    -------
+    None
+
+    Notes
+    -----
+    The function first removes the duplicate points from the log of the simulation
+    and then plots the neutron trajectories using a line plot. The colors of the
+    lines are determined by the energy of the neutron at each point. The function
+    also plots the power output of the reactor over time in a second figure.
+    """
+
+    plt.figure(figsize=(10, 10))
     plot_log = self.output_log.copy()
     plot_log.drop_duplicates(subset=["x", "y"], inplace=True)
 

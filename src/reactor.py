@@ -1,6 +1,3 @@
-import random
-import math
-
 # add folder source to path
 import sys
 
@@ -9,7 +6,6 @@ sys.path.append("src")
 import time
 import numpy as np
 from scipy.stats import maxwell
-import pandas as pd
 from src.calculation import *
 from src.cross_sect import CrossSections
 from src.utils import *
@@ -19,7 +15,23 @@ np.random.seed()
 
 
 class Reactor:
-
+    """Class Overview
+    The Reactor class simulates the behavior of a nuclear reactor, 
+    specifically the transport of neutrons within the reactor. 
+    It uses a Monte Carlo method to track the interactions of neutrons 
+    with the reactor's materials.
+    - init: Initializes the reactor with a specified number of neutrons 
+    and sets various parameters, such as the chain reaction flag, absorption 
+    coefficient, and verbosity level.
+    - main_neutron_loop: Simulates the neutron transport process, iterating over
+    the specified number of neutrons and updating the reactor's state at each step.
+    - neutron_life: Simulates the life of a single neutron, tracking its interactions
+    with the reactor's materials and updating its position and energy.
+    fuel, cladding, moderator: These methods simulate the behavior of the neutron
+    within each of the reactor's regions (fuel, cladding, and moderator, respectively).
+    - interact: Simulates the interaction of the neutron with the reactor's materials, 
+    including fission, capture, and inelastic scattering.
+    """
     def __init__(self, Neutrons_Number: int) -> None:
         self.Neutrons_Number = Neutrons_Number
         self.chain = CHAIN
@@ -40,6 +52,39 @@ class Reactor:
         self.active_pop = 1
 
     def main_neutron_loop(self):
+        """
+        Simulates the neutron transport loop in a nuclear reactor.
+
+        This method performs the main simulation loop for neutron transport
+        within the reactor. It iterates over a specified number of neutrons,
+        updating their parameters and interactions within the reactor materials.
+
+        The loop tracks the reactor's active neutron population and adjusts
+        based on the effective multiplication factor (keff). It also calculates
+        the probability of fission and power output, using a PID controller for
+        power regulation.
+
+        Neutron parameters such as energy, speed, position, and interaction
+        type are initialized for each neutron, and the neutron life cycle is
+        simulated.
+
+        Attributes updated include:
+        - start and end time of the simulation
+        - reactor time
+        - average delta time between generations
+        - power output and energy output calculations
+
+        Parameters
+        ----------
+        self : Reactor
+            The instance of the Reactor class containing attributes related to
+            the neutron transport simulation.
+
+        Returns
+        -------
+        None
+        """
+
         self.start_time = time.time()
         self.i = -1
         self.reactor_time = 0  # seconds
@@ -107,6 +152,27 @@ class Reactor:
         output_data(self)
 
     def neutron_life(self):
+        """
+        Simulates the neutron life cycle within the reactor.
+
+        This method performs the main neutron life cycle loop. It iterates
+        over a specified number of steps, updating the neutron's parameters
+        and interactions within the reactor materials.
+
+        The loop evaluates macroscopic cross sections, simulates the
+        neutron's movement and interaction, and updates the neutron's
+        parameters accordingly.
+
+        Parameters
+        ----------
+        self : Reactor
+            The instance of the Reactor class containing attributes related to
+            the neutron transport simulation.
+
+        Returns
+        -------
+        None
+        """
         self.n_step = -1
 
         while self.alive == 1:
@@ -135,10 +201,24 @@ class Reactor:
                 continue
 
     def fuel(self):
-        # =========================================================#
-        # Fuel Region #
-        # =========================================================#
+        """
+        Simulates the neutron's interaction in the fuel region.
 
+        This method calculates the macroscopic cross sections in the fuel
+        region and simulates the neutron's movement and interaction. If the
+        neutron is leaving the fuel region, it updates the neuron's parameters
+        accordingly.
+
+        Parameters
+        ----------
+        self : Reactor
+            The instance of the Reactor class containing attributes related to
+            the neutron transport simulation.
+
+        Returns
+        -------
+        None
+        """
         self.A = URAN_A  # Mass Number(A) of Uranium
         # self.density = URAN_RHO  # g / cc
 
@@ -164,11 +244,27 @@ class Reactor:
         return None
 
     def cladding(self):
+        """
+        Simulates the neutron's interaction in the cladding region.
+
+        This method calculates the macroscopic cross sections in the cladding
+        region and simulates the neutron's movement and interaction. If the
+        neutron is leaving the cladding region, it updates the neuron's
+        parameters accordingly.
+
+        Parameters
+        ----------
+        self : Reactor
+            The instance of the Reactor class containing attributes related to
+            the neutron transport simulation.
+
+        Returns
+        -------
+        None
+        """
         # =========================================================#
         # Cladding Region #
         # =========================================================#
-
-        # Zircaloy Cladding
         self.A = ZIRC_A  # Mass Number(A) of Zirconium
         # self.density = ZIRC_RHO  # g / cc
 
@@ -200,11 +296,24 @@ class Reactor:
         return None
 
     def moderator(self):
+        """
+        Simulates the neutron's interaction in the moderator region.
 
-        # =========================================================#
-        # Moderator Region #
-        # =========================================================#
-        # H2O Moderator
+        This method calculates the macroscopic cross sections in the moderator
+        region and simulates the neutron's movement and interaction. If the
+        neutron is leaving the moderator region, it updates the neutron's
+        parameters accordingly.
+
+        Parameters
+        ----------
+        self : Reactor
+            The instance of the Reactor class containing attributes related to
+            the neutron transport simulation.
+
+        Returns
+        -------
+        None
+        """
         self.A = WATER_A  # Mass Number(A) of H
         # self.density = WATER_RHO  # g/cc
 
@@ -239,6 +348,31 @@ class Reactor:
         return None
 
     def interact(self):
+        """
+        Handles the interaction of a neutron.
+
+        This method randomly determines the interaction type based on the
+        macroscopic cross sections of the material. The interaction type can
+        be fission, absorption, or inelastic scattering.
+
+        If the interaction type is fission, the function calls `fission`.
+        If the interaction type is absorption, the function calls `capture`.
+        If the interaction type is inelastic scattering, the function calls
+        `inelastic_scattering`.
+
+        The function then logs the neutron's data if logging is enabled.
+
+        Parameters
+        ----------
+        self : Reactor
+            The instance of the Reactor class containing attributes related to
+            the neutron transport simulation.
+
+        Returns
+        -------
+        None
+        """
+
         self.real_d = 0  # neutron interact on the same spot
         self.interaction = 0
         rnd = np.random.random()
