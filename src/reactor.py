@@ -50,7 +50,7 @@ class Reactor:
         self.region = 0
         self.output_log = []
         self.decimals = int(-np.log10(X_STEP))
-        self.active_pop = 1
+        self.active_pop = 100 / PITCH**2   # base neutron flux
 
     def main_neutron_loop(self):
         """
@@ -116,12 +116,15 @@ class Reactor:
             self.fission_prob = self.Fission / (
                 self.Capture + self.Fission + self.Leakage * self.abs_coeff + O_SMALL
             )
-            self.energy_output = self.active_pop * self.fission_prob * URAN_FISSION_E
+            # power output per unit area
+            self.energy_output = (
+                self.active_pop * self.fission_prob * URAN_FISSION_E
+            )
             self.delta_t = self.reactor_time / (
                 self.i + 1
             )  # avg delta t between generations
-            self.power_output = (
-                self.energy_output / (self.delta_t + O_SMALL) / PITCH**2
+            self.power_output = self.energy_output / (
+                self.delta_t + O_SMALL
             )  # power flux of the current generation
 
             # power control
