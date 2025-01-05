@@ -2,6 +2,7 @@ import sys
 
 sys.path.append("src")
 from src.constants import *
+from config.config import *
 from src.utils import neutron_log
 import numpy as np
 

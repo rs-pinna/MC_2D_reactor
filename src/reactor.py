@@ -8,6 +8,7 @@ from scipy.stats import maxwell
 from src.calculation import *
 from src.utils import *
 from src.constants import *
+from config.config import *
 
 np.random.seed()
 
