@@ -3,10 +3,10 @@ import numpy as np
 # =========================================================#
 # Config #
 # =========================================================#
-ABS_COEFF = 0.0
+ABS_COEFF = 0.02
 CHAIN = False
 VERBOSE = False
-LOG_DATA = True  # wil notably slow down the code
+LOG_DATA = True  # will notably slow down the code
 
 # =========================================================#
 # Limits #
@@ -22,6 +22,7 @@ THERMAL_E = 3e-8  # energy of thermalization [MeV]
 # =========================================================#
 URAN_A = 238.02891  # Mass Number(A) of Uranium
 URAN_RHO = 10.97  # g / cc
+URAN_FISSION_E = 3.2e-11  # avg energy per fission [J]
 
 ZIRC_A = 26.981539  # Mass Number(A) of Zirconium
 ZIRC_RHO = 2.70  # g / cc

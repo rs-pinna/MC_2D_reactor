@@ -14,13 +14,14 @@ def neutron_log(self):
                         "step": self.n_step,
                         "time": self.reactor_time,
                         "region": self.region,
-                        "x": self.x[-1],
-                        "y": self.y[-1],
+                        "x": self.x_i,
+                        "y": self.y_i,
                         "theta": self.theta_i,
                         "distance": self.real_d,
                         "speed": self.speed_i,
                         "energy": self.energy_i,
                         "interact_type": self.intertype,
+                        "active_population": self.active_pop,
                     }
                 ]
             ),
@@ -42,13 +43,22 @@ def output_print(self):
     nu = self.Neutrons_Produced / (self.Fission + O_SMALL)
     keff = (self.Neutrons_Produced + Leakage_in) / (Neutrons_Lost + O_SMALL)
     Interactions = self.Scattering + Absorption
+    tot_fission_energy = self.Fission * URAN_FISSION_E
+    power = tot_fission_energy / self.reactor_time
+    losing_factor = (self.Capture + self.Leakage - Leakage_in) / (
+        self.Neutrons_Produced
+    )
+
     print(
         "Number of Neutrons.......................= ", self.Neutrons_Number
     )  # Number of initial neutrons
     print(
         f"Calculation speed.(neutrons/s)...........= {self.Neutrons_Number/(self.end_time - self.start_time + O_SMALL):.1f}"
     )
-    print(f"Reactor time (seconds)..................= {self.reactor_time:.2f}")
+    print(f"Reactor time (seconds)...................= {self.reactor_time:.2f}")
+    print(
+        f"Avg neutron duration (seconds)...........= {self.reactor_time/self.Neutrons_Number:.3f}"
+    )
     print(f"Number of Interactions...................= {Interactions}")
     print(f"Number of Scattering Events..............= {self.Scattering}")
     print(f"Number of Absorption Events..............= {Absorption}")
@@ -61,6 +71,7 @@ def output_print(self):
     print(f"Number of Neutrons Leaked from System....= {self.Leakage}")
     print(f"Number of Neutrons Leaked into System....= {Leakage_in:.0f}")
     print(f"Effective Multiplication Factor(keff)....= {keff:.6f}")
+    print(f"Avg losing factor........................= {losing_factor:.3f}")
 
 
 def plotting(self):
@@ -90,6 +101,14 @@ def plotting(self):
                 c=color_map(plot_log.iloc[i].energy),
             )
 
+    plt.grid()
+    plt.show()
+
+    plt.figure()
+    plt.plot(self.output_log["time"], self.output_log["active_population"])
+    # plt.yscale("log")
+    plt.xlabel("Time [s]")
+    plt.ylabel("Active Neutron Population")
     plt.grid()
     plt.show()
     return None
