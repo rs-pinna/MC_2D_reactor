@@ -42,6 +42,8 @@ def output_data(self: object) -> None:
                 "active_pop",
                 "power_output",
                 "abs_coeff",
+                "keff",
+                "fission_prob",
             ],
         )
         self.output_log.drop_duplicates(inplace=True)
@@ -88,6 +90,8 @@ def neutron_log(self: object) -> None:
         self.active_pop,
         self.power_output,
         self.abs_coeff,
+        self.keff,
+        self.fission_prob,
     ]
 
     self.output_log.append(values)
@@ -170,33 +174,38 @@ def plotting(self: object) -> None:
     also plots the power output of the reactor over time in a second figure.
     """
 
-    plt.figure(figsize=(10, 10))
     plot_log = self.output_log.copy()
     plot_log.drop_duplicates(subset=["x", "y"], inplace=True)
 
-    plt.gcf().gca().add_artist(plt.Circle((0, 0), R_FUEL, fill=False))
-    plt.gcf().gca().add_artist(plt.Circle((0, 0), R_CLAD_IN, fill=False))
-    plt.gcf().gca().add_artist(plt.Circle((0, 0), R_CLAD_OUT, fill=False))
-    plt.gcf().gca().add_artist(
-        plt.Rectangle((-PITCH / 2, -PITCH / 2), width=PITCH, height=PITCH, fill=False)
-    )
-
-    color_map = plt.get_cmap("jet")
-    plt.xlim(-1, 1)
-    plt.ylim(-1, 1)
-    for i in range(plot_log.shape[0] - 1):
-        if (plot_log.iloc[i].x != plot_log.iloc[i + 1].x) and (
-            plot_log.iloc[i].y != plot_log.iloc[i + 1].y
-        ):
-            plt.plot(
-                [plot_log.iloc[i].x, plot_log.iloc[i + 1].x],
-                [plot_log.iloc[i].y, plot_log.iloc[i + 1].y],
-                c=color_map(plot_log.iloc[i].energy),
+    if plot_log.shape[0] < 1000:
+        plt.figure(figsize=(10, 10))
+        plt.gcf().gca().add_artist(plt.Circle((0, 0), R_FUEL, fill=False))
+        plt.gcf().gca().add_artist(plt.Circle((0, 0), R_CLAD_IN, fill=False))
+        plt.gcf().gca().add_artist(plt.Circle((0, 0), R_CLAD_OUT, fill=False))
+        plt.gcf().gca().add_artist(
+            plt.Rectangle(
+                (-PITCH / 2, -PITCH / 2), width=PITCH, height=PITCH, fill=False
             )
+        )
 
-    plt.grid()
-    plt.show()
+        color_map = plt.get_cmap("jet")
+        plt.xlim(-1, 1)
+        plt.ylim(-1, 1)
 
+        for i in range(plot_log.shape[0] - 1):
+            if (plot_log.iloc[i].x != plot_log.iloc[i + 1].x) and (
+                plot_log.iloc[i].y != plot_log.iloc[i + 1].y
+            ):
+                plt.plot(
+                    [plot_log.iloc[i].x, plot_log.iloc[i + 1].x],
+                    [plot_log.iloc[i].y, plot_log.iloc[i + 1].y],
+                    c=color_map(plot_log.iloc[i].energy),
+                    alpha=0.5,
+                )
+        plt.grid()
+        plt.show()
+
+    ##############
     plt.figure()
     plt.plot(self.output_log["time"], self.output_log["power_output"])
     plt.yscale("log")

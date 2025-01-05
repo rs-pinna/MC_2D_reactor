@@ -50,7 +50,7 @@ class Reactor:
         self.region = 0
         self.output_log = []
         self.decimals = int(-np.log10(X_STEP))
-        self.active_pop = 100 / PITCH**2   # base neutron flux
+        self.active_pop = 100 / PITCH**2  # base neutron flux
 
     def main_neutron_loop(self):
         """
@@ -117,9 +117,7 @@ class Reactor:
                 self.Capture + self.Fission + self.Leakage * self.abs_coeff + O_SMALL
             )
             # power output per unit area
-            self.energy_output = (
-                self.active_pop * self.fission_prob * URAN_FISSION_E
-            )
+            self.energy_output = self.active_pop * self.fission_prob * URAN_FISSION_E
             self.delta_t = self.reactor_time / (
                 self.i + 1
             )  # avg delta t between generations
@@ -135,6 +133,7 @@ class Reactor:
             self.interaction = 0  # Interaction control parameter
             self.intertype = 0  # Interaction type
             self.region = 0  # Region parameter [fuel,cladding,moderator]=[0,1,2]
+            self.real_d = 0  # Travel distance parameter
 
             #### Initialize neutron location and energy
             # Maxwellian Neutron Energy Distribution [MeV]
@@ -180,7 +179,7 @@ class Reactor:
         None
         """
         self.n_step = -1
-
+        neutron_log(self)
         while self.alive == 1:
             # print(self.n_step)
             self.n_step += 1
