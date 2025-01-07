@@ -177,33 +177,31 @@ def plotting(self: object) -> None:
     plot_log = self.output_log.copy()
     plot_log.drop_duplicates(subset=["x", "y"], inplace=True)
 
-    if plot_log.shape[0] < 1000:
-        plt.figure(figsize=(10, 10))
-        plt.gcf().gca().add_artist(plt.Circle((0, 0), R_FUEL, fill=False))
-        plt.gcf().gca().add_artist(plt.Circle((0, 0), R_CLAD_IN, fill=False))
-        plt.gcf().gca().add_artist(plt.Circle((0, 0), R_CLAD_OUT, fill=False))
-        plt.gcf().gca().add_artist(
-            plt.Rectangle(
-                (-PITCH / 2, -PITCH / 2), width=PITCH, height=PITCH, fill=False
+    plot_log = plot_log.iloc[0:500]  # limit the number of lines in the plot
+    plt.figure(figsize=(10, 10))
+    plt.gcf().gca().add_artist(plt.Circle((0, 0), R_FUEL, fill=False))
+    plt.gcf().gca().add_artist(plt.Circle((0, 0), R_CLAD_IN, fill=False))
+    plt.gcf().gca().add_artist(plt.Circle((0, 0), R_CLAD_OUT, fill=False))
+    plt.gcf().gca().add_artist(
+        plt.Rectangle((-PITCH / 2, -PITCH / 2), width=PITCH, height=PITCH, fill=False)
+    )
+
+    color_map = plt.get_cmap("jet")
+    for i in range(plot_log.shape[0] - 1):
+        if (plot_log.iloc[i].x != plot_log.iloc[i + 1].x) and (
+            plot_log.iloc[i].y != plot_log.iloc[i + 1].y
+        ):
+            plt.plot(
+                [plot_log.iloc[i].x, plot_log.iloc[i + 1].x],
+                [plot_log.iloc[i].y, plot_log.iloc[i + 1].y],
+                c=color_map(plot_log.iloc[i].energy),
+                alpha=0.5,
             )
-        )
 
-        color_map = plt.get_cmap("jet")
-        plt.xlim(-1, 1)
-        plt.ylim(-1, 1)
-
-        for i in range(plot_log.shape[0] - 1):
-            if (plot_log.iloc[i].x != plot_log.iloc[i + 1].x) and (
-                plot_log.iloc[i].y != plot_log.iloc[i + 1].y
-            ):
-                plt.plot(
-                    [plot_log.iloc[i].x, plot_log.iloc[i + 1].x],
-                    [plot_log.iloc[i].y, plot_log.iloc[i + 1].y],
-                    c=color_map(plot_log.iloc[i].energy),
-                    alpha=0.5,
-                )
-        plt.grid()
-        plt.show()
+    plt.xlabel("x [m]")
+    plt.ylabel("y [m]")
+    plt.grid()
+    plt.show()
 
     ##############
     plt.figure()
